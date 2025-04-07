@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<robot name="robo_seguidor_linha" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Material padrão -->
+  <material name="cinza">
+    <color rgba="0.6 0.6 0.6 1.0"/>
+  </material>
+
+  <!-- Link base (estrutura fixa com roda boba) -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://robo_seguidor_linha/meshes/Piscopata_sem_rodas.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="cinza"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://robo_seguidor_linha/meshes/Piscopata_sem_rodas.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.0"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.01" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.01"/>
+    </inertial>
+  </link>
+
+  <!-- Roda esquerda -->
+  <link name="roda_esquerda">
+    <visual>
+      <geometry>
+        <mesh filename="package://robo_seguidor_linha/meshes/roda_esquerda.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="cinza"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://robo_seguidor_linha/meshes/roda_esquerda.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.3"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
+    </inertial>
+  </link>
+
+ <joint name="joint_roda_esquerda" type="continuous">
+  <parent link="base_link"/>
+  <child link="roda_esquerda"/>
+  <origin xyz="0.1 0.15 0.05" rpy="0 0 0"/>
+  <axis xyz="0 1 0"/>
+</joint>
+
+  <!-- Roda direita -->
+  <link name="roda_direita">
+    <visual>
+      <geometry>
+        <mesh filename="package://robo_seguidor_linha/meshes/roda_direita.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="cinza"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://robo_seguidor_linha/meshes/roda_direita.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.3"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <joint name="joint_roda_direita" type="continuous">
+  <parent link="base_link"/>
+  <child link="roda_direita"/>
+  <origin xyz="0.1 -0.15 0.05" rpy="0 0 0"/>
+  <axis xyz="0 1 0"/>
+</joint>
+
+</robot>

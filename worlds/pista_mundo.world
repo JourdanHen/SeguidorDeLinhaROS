@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="mundo_pista">
+
+    <!-- Iluminação -->
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <!-- Chão com textura de pista -->
+    <model name="pista">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>10 10</size> <!-- Ajuste conforme o tamanho da sua imagem -->
+            </plane>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://$(find robo_seguidor_linha)/materials/scripts</uri>
+              <uri>file://$(find robo_seguidor_linha)/textures</uri>
+              <name>pista_material</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

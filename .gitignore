@@ -1,0 +1,10 @@
+# catkin build files
+build/
+devel/
+install/
+log/
+*.pyc
+*.swp
+*.swo
+*~ 
+.ros/
