@@ -1,10 +1,11 @@
 <launch>
-  <!-- Carrega o URDF no parâmetro robot_description -->
   <param name="robot_description" command="$(find xacro)/xacro '$(find robo_seguidor_linha)/urdf/robo.urdf'" />
 
-  <!-- Publica os frames definidos no URDF -->
-  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
+  <!-- Adicione este nó abaixo -->
+  <node name="joint_state_publisher" pkg="joint_state_publisher" type="joint_state_publisher">
+    <param name="use_gui" value="false"/> <!-- Configure como "true" se quiser uma GUI -->
+  </node>
 
-  <!-- RViz para visualização -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
   <node name="rviz" pkg="rviz" type="rviz" args="-d $(find robo_seguidor_linha)/rviz/robo.rviz" required="true"/>
 </launch>

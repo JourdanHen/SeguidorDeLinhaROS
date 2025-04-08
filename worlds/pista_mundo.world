@@ -1,33 +1,63 @@
-<?xml version="1.0" ?>
+<?xml version="1.0"?>
 <sdf version="1.6">
   <world name="mundo_pista">
+
+    <!-- Configurações de física -->
+    <physics type="ode">
+      <max_step_size>0.01</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>100</real_time_update_rate>
+    </physics>
 
     <!-- Iluminação -->
     <include>
       <uri>model://sun</uri>
     </include>
 
-    <!-- Chão com textura de pista -->
-    <model name="pista">
+    <!-- Pista como modelo externo -->
+    <include>
+      <uri>model://pista</uri>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Chão padrão do Gazebo (opcional) -->
+    <model name="ground_plane">
       <static>true</static>
       <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
         <visual name="visual">
           <geometry>
             <plane>
               <normal>0 0 1</normal>
-              <size>10 10</size> <!-- Ajuste conforme o tamanho da sua imagem -->
+              <size>100 100</size>
             </plane>
           </geometry>
           <material>
             <script>
-              <uri>file://$(find robo_seguidor_linha)/materials/scripts</uri>
-              <uri>file://$(find robo_seguidor_linha)/textures</uri>
-              <name>pista_material</name>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Grey</name>
             </script>
           </material>
         </visual>
       </link>
     </model>
+
+    <!-- Configurações de ambiente -->
+    <scene>
+      <ambient>0.8 0.8 0.8 1</ambient>
+      <background>0.7 0.7 0.7 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <!-- Gravidade -->
+    <gravity>0 0 -9.8</gravity>
 
   </world>
 </sdf>
