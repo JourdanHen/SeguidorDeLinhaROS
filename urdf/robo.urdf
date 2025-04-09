@@ -20,7 +20,7 @@
       </geometry>
     </collision>
     <inertial>
-      <mass value="2.0"/>
+      <mass value="0.80"/>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <inertia ixx="0.01" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.01"/>
     </inertial>
@@ -40,18 +40,18 @@
       </geometry>
     </collision>
     <inertial>
-      <mass value="0.3"/>
+      <mass value="0.03"/>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
     </inertial>
   </link>
 
- <joint name="joint_roda_esquerda" type="continuous">
-  <parent link="base_link"/>
-  <child link="roda_esquerda"/>
-  <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
-  <axis xyz="0 0 1"/>
-</joint>
+  <joint name="joint_roda_esquerda" type="continuous">
+    <parent link="base_link"/>
+    <child link="roda_esquerda"/>
+    <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
 
   <!-- Roda direita -->
   <link name="roda_direita">
@@ -67,21 +67,46 @@
       </geometry>
     </collision>
     <inertial>
-      <mass value="0.3"/>
+      <mass value="0.03"/>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
     </inertial>
   </link>
 
   <joint name="joint_roda_direita" type="continuous">
-  <parent link="base_link"/>
-  <child link="roda_direita"/>
-  <origin xyz="0.0 0. 0.0" rpy="0 0 0"/>
-  <axis xyz="0 0 1"/>
-</joint>
+    <parent link="base_link"/>
+    <child link="roda_direita"/>
+    <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
 
-<gazebo>
-  <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so"/>
-</gazebo>
+  <!-- Configurações para o Gazebo -->
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/robo_seguidor</robotNamespace>
+      <controlPeriod>0.01</controlPeriod>
+    </plugin>
+  </gazebo>
+
+  <!-- Transmissões para controle das rodas -->
+  <transmission name="trans_roda_esquerda">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="joint_roda_esquerda">
+      <hardwareInterface>hardware_interface/VelocityJointInterface</hardwareInterface>
+    </joint>
+    <actuator name="motor_esquerdo">
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+
+  <transmission name="trans_roda_direita">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="joint_roda_direita">
+      <hardwareInterface>hardware_interface/VelocityJointInterface</hardwareInterface>
+    </joint>
+    <actuator name="motor_direito">
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
 
 </robot>

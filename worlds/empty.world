@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="empty_world">
+    <!-- Iluminação -->
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <!-- Chão padrão do Gazebo -->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <!-- Configurações de física -->
+    <physics type="ode">
+      <max_step_size>0.01</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <!-- Gravidade -->
+    <gravity>0 0 -9.8</gravity>
+  </world>
+</sdf>

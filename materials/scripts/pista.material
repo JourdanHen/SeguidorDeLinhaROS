@@ -7,7 +7,7 @@ material pista_material
       lighting off
       texture_unit
       {
-        texture pista.png
+        texture ../textures/pista.png
         scale 1 1  // Ajuste para repetição da textura
       }
     }

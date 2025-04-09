@@ -12,7 +12,7 @@
         </geometry>
         <material>
           <script>
-            <uri>model://robo_seguidor_linha/materials/scripts/pista.material</uri>
+            <uri>file://$(find robo_seguidor_linha)/materials/scripts/pista.material</uri>
             <name>pista_material</name>
           </script>
         </material>

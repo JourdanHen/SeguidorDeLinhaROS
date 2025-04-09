@@ -1,14 +1,26 @@
 <launch>
+  <!-- Carrega os parâmetros PID -->
+  <rosparam file="$(find robo_seguidor_linha)/config/controllers.yaml" command="load" ns="/robo_seguidor"/>
+  
+  <rosparam file="$(find robo_seguidor_linha)/config/controllers.yaml" command="load"/>
+
+  <node name="controller_spawner" pkg="controller_manager" type="spawner"
+    args="roda_esquerda_controller roda_direita_controller joint_state_controller"/>
+
+  <!-- Configura caminho para modelos -->
   <env name="GAZEBO_MODEL_PATH" value="$(find robo_seguidor_linha)/models:${GAZEBO_MODEL_PATH}" />
 
+  <!-- Carrega o URDF do robô -->
   <param name="robot_description" command="$(find xacro)/xacro '$(find robo_seguidor_linha)/urdf/robo.urdf'" />
 
+  <!-- Spawn do robô -->
   <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" 
         args="-param robot_description -urdf -model robo_seguidor -x 0 -y 0 -z 0.1" />
 
+  <!-- Inicia Gazebo com mundo vazio -->
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
-    <arg name="world_name" value="$(find robo_seguidor_linha)/worlds/pista_mundo.world" />
-    <arg name="gui" value="true" />
-    <arg name="verbose" value="true"/> <!-- DEBUG -->
+    <arg name="world_name" value="$(find robo_seguidor_linha)/worlds/empty.world"/>
+    <arg name="gui" value="true"/>
+    <arg name="debug" value="false"/>
   </include>
 </launch>

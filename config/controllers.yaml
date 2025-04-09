@@ -1,0 +1,30 @@
+controller_manager:
+  ros:
+    auto_start: true
+    update_rate: 100
+
+  joint_state_controller:
+    type: joint_state_controller/JointStateController
+
+  roda_esquerda_controller:
+    type: velocity_controllers/JointVelocityController
+    joint: joint_roda_esquerda
+    pid: {p: 100.0, i: 10.0, d: 1.0}
+
+  roda_direita_controller:
+    type: velocity_controllers/JointVelocityController
+    joint: joint_roda_direita
+    pid: {p: 100.0, i: 10.0, d: 1.0}
+
+
+robo_seguidor:
+  gazebo_ros_control:
+    pid_gains:
+      joint_roda_esquerda:
+        p: 100.0
+        i: 10.0
+        d: 1.0
+      joint_roda_direita:
+        p: 100.0
+        i: 10.0
+        d: 1.0
