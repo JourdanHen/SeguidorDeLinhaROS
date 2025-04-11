@@ -1,24 +1,20 @@
 controller_manager:
-  ros:
-    auto_start: true
-    update_rate: 200
+  ros__parameters:
+    update_rate: 10  # Hz
 
-  joint_state_controller:
-    type: joint_state_controller/JointStateController
-    publish_rate: 100
+joint_state_broadcaster:
+  type: joint_state_broadcaster/JointStateBroadcaster
 
-robo_seguidor:
-  roda_esquerda_controller:
-    type: velocity_controllers/JointVelocityController
-    joint: joint_roda_esquerda
-    pid: {p: 5000.0, i: 100.0, d: 50.0}
+roda_esquerda_controller:
+  type: velocity_controllers/JointVelocityController
+  joints:
+    - joint_roda_esquerda
+  gains:
+    joint_roda_esquerda: {p: 100.0, i: 0.01, d: 10.0}
 
-  roda_direita_controller:
-    type: velocity_controllers/JointVelocityController
-    joint: joint_roda_direita
-    pid: {p: 5000.0, i: 100.0, d: 50.0}
-
-  gazebo_ros_control:
-    pid_gains: 
-      joint_roda_esquerda: {p: 5000.0, i: 100.0, d: 50.0} # Deve ser igual ao do controlador
-      joint_roda_direita: {p: 5000.0, i: 100.0, d: 50.0}
+roda_direita_controller:
+  type: velocity_controllers/JointVelocityController
+  joints:
+    - joint_roda_direita
+  gains:
+    joint_roda_direita: {p: 100.0, i: 0.01, d: 10.0}

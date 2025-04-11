@@ -10,5 +10,21 @@
   <!-- Spawna o robô na simulação -->
   <param name="robot_description" command="$(find xacro)/xacro $(find robo_seguidor_linha)/urdf/robo.urdf" />
   <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" output="screen"
-        args="-param robot_description -urdf -model robo_seguidor -x 0 -y 0 -z 0.05" />
+        args="-param robot_description -urdf -model robo_seguidor -x 0 -y 0 -z 0.10" />
+    
+  <!-- Carrega os controladores -->
+  <node name="controller_spawner" pkg="controller_manager" type="spawner" respawn="false"
+    output="screen" args="
+      joint_state_broadcaster
+      roda_esquerda_controller
+      roda_direita_controller
+    "/>
+
+  <!-- Node de controle por teclado -->
+  <node name="teleop" pkg="robo_seguidor_linha" type="teleop_keyboard.py" output="screen"/>
+
+  <!-- Node de conversão cmd_vel para rodas -->
+  <node name="cmd_vel_converter" pkg="robo_seguidor_linha" type="cmd_vel_to_wheels.py" output="screen"/>
+  
+  
 </launch>
