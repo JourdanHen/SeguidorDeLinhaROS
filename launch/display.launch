@@ -3,7 +3,7 @@
 
   <!-- Adicione este nó abaixo -->
   <node name="joint_state_publisher" pkg="joint_state_publisher" type="joint_state_publisher">
-    <param name="use_gui" value="true"/> <!-- Configure como "true" se quiser uma GUI -->
+    <param name="use_gui" value="false"/> <!-- Configure como "true" se quiser uma GUI -->
   </node>
 
   <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />

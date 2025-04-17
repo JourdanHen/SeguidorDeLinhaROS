@@ -59,8 +59,8 @@
     </collision>
     <inertial>
       <mass value="0.729"/>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+      <origin xyz="0.0 0.0 0.035" rpy="0 0 0"/>  <!-- <origin xyz="0 0 0" rpy="0 0 0"/> -->
+      <inertia ixx="0.001656" ixy="0.0" ixz="0.0" iyy="0.002305" iyz="0.0" izz="0.002863"/>
     </inertial>
   </link>
 
@@ -79,8 +79,8 @@
     </collision>
     <inertial>
       <mass value="0.01"/>
-      <origin xyz="0.058 0.055 0.028" rpy="0 0 0"/>
-      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+      <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>  
+      <inertia ixx="0.00000222" ixy="0" ixz="0" iyy="0.00000222" iyz="0" izz="0.00000222"/>
     </inertial>
   </link>
 
@@ -106,8 +106,8 @@
     </collision>
     <inertial>
       <mass value="0.01"/>
-      <origin xyz="-0.09 0.055 0.028" rpy="0 0 0"/>
-      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+      <origin xyz="-0.0 0.0 0.0" rpy="0 0 0"/>
+      <inertia ixx="0.00000222" ixy="0" ixz="0" iyy="0.00000222" iyz="0" izz="0.00000222"/>
     </inertial>
   </link>
 
@@ -140,5 +140,13 @@
     <mechanicalReduction>1</mechanicalReduction>
   </actuator>
 </transmission>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/</robotNamespace>
+    </plugin>
+  </gazebo>
+
+
 
 </robot>
