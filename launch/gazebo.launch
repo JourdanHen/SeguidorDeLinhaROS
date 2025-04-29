@@ -15,5 +15,6 @@
   <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" output="screen"
         args="-param robot_description -urdf -model robo_seguidor -x 0 -y 0 -z 0.10" />
 
+  <node name="sensor_processor" pkg="robo_seguidor_linha" type="sensor_processor.py" output="screen"/>
 
 </launch>
