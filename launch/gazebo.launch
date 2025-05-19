@@ -1,7 +1,7 @@
 <launch>
   <!-- 1) Lança o Gazebo com o seu mundo -->
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
-    <arg name="world_name" value="$(find robo_seguidor_linha)/worlds/pista_mundo.world"/>
+    <arg name="world_name" value="$(find robo_seguidor_linha)/worlds/pista_listras_mundo.world"/> <!-- 1) <arg name="world_name" value="$(find robo_seguidor_linha)/worlds/pista_mundo.world"/> -->
     <arg name="paused"      value="false"/>
     <arg name="use_sim_time" value="true"/>
     <arg name="gui"         value="true"/>
@@ -16,5 +16,8 @@
         args="-param robot_description -urdf -model robo_seguidor -x 0 -y 0 -z 0.10" />
 
   <node name="sensor_processor" pkg="robo_seguidor_linha" type="sensor_processor.py" output="screen"/>
+
+  <!-- Carrega os controladores -->
+
 
 </launch>

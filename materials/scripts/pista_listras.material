@@ -1,0 +1,14 @@
+material pista_listras_material
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture package://robo_seguidor_linha/materials/textures/pista_listras.png
+        scale 1 1 // Ajuste a escala conforme necessário para o tamanho da pista
+      }
+    }
+  }
+}

@@ -64,8 +64,8 @@
     </collision>
     <inertial>
       <mass value="0.729"/>
-      <origin xyz="0.0 0.003 0.025" rpy="0 0 0"/>  <!-- <origin xyz="0 0 0" rpy="0 0 0"/> -->
-      <inertia ixx="0.002574" ixy="0.0" ixz="0.0" iyy="0.001798" iyz="0.0" izz="0.003160"/>
+      <origin xyz="0.0 0.03 0.025" rpy="0 0 0"/>  <!-- <origin xyz="0 0 0" rpy="0 0 0"/> -->
+      <inertia ixx="0.002576" ixy="0.0" ixz="0.0" iyy="0.001798" iyz="0.0" izz="0.003159"/>
     </inertial>
   </link>
 
@@ -162,7 +162,7 @@
   <link name="${name}_link">
     <visual>
       <geometry>
-        <sphere radius="0.0005"/>   <!-- Tamanho visível do sensor -->
+        <!-- <sphere radius="0.0005"/>    Tamanho visível do sensor -->
       </geometry>
       <material name="red"/>
     </visual>
@@ -177,7 +177,7 @@
   <joint name="${name}_joint" type="fixed">
     <parent link="base_link"/>
     <child link="${name}_link"/>
-    <origin xyz="${xyz}" rpy="0 0 ${-M_PI/2}"/>  <!-- Orientado para baixo -->
+    <origin xyz="${xyz}" rpy="0 ${M_PI/6} 0"/>  <!-- Orientado para baixo -->
   </joint>
 
   <!-- Sensor tipo câmera para detecção de cor -->
@@ -205,18 +205,18 @@
 </xacro:macro>
 
 <!-- Posicionamento dos sensores -->
-<xacro:ir_sensor name="sensor_center" xyz="0.0 -0.074 0.002"/>
-<xacro:ir_sensor name="sensor_left1" xyz="0.0115 -0.074 0.002"/>
-<xacro:ir_sensor name="sensor_left2" xyz="0.02 -0.074 0.002"/>
-<xacro:ir_sensor name="sensor_left3" xyz="0.03 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_left4" xyz="0.04 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_left5" xyz="0.05 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_left6" xyz="0.059 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_right1" xyz="-0.0115 -0.074 0.002"/>
-<xacro:ir_sensor name="sensor_right2" xyz="-0.02 -0.074 0.002"/>
-<xacro:ir_sensor name="sensor_right3" xyz="-0.03 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_right4" xyz="-0.04 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_right5" xyz="-0.05 -0.077 0.002"/>
-<xacro:ir_sensor name="sensor_right6" xyz="-0.059 -0.077 0.002"/>
+<xacro:ir_sensor name="sensor_center" xyz="0.0 -0.074 0.001"/>
+<xacro:ir_sensor name="sensor_left1" xyz="0.0115 -0.074 0.001"/>
+<xacro:ir_sensor name="sensor_left2" xyz="0.02 -0.074 0.001"/>
+<xacro:ir_sensor name="sensor_left3" xyz="0.03 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_left4" xyz="0.04 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_left5" xyz="0.05 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_left6" xyz="0.059 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_right1" xyz="-0.0115 -0.074 0.001"/>
+<xacro:ir_sensor name="sensor_right2" xyz="-0.02 -0.074 0.001"/>
+<xacro:ir_sensor name="sensor_right3" xyz="-0.03 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_right4" xyz="-0.04 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_right5" xyz="-0.05 -0.077 0.001"/>
+<xacro:ir_sensor name="sensor_right6" xyz="-0.059 -0.077 0.001"/>
 
 </robot>

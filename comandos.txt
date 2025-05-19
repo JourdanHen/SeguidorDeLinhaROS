@@ -1,0 +1,15 @@
+roslaunch robo_seguidor_linha display.launch
+ rosrun joint_state_publisher_gui joint_state_publisher_gui
+ 
+ 
+ killall gzserver gzclient roslaunch rosmaster
+ roslaunch robo_seguidor_linha gazebo.launch
+ 
+ 
+ rqt_image_view
+
+ cd ~/TCC/catkin_ws && catkin_make
+ source devel/setup.bash
+
+ .bash
+ gedit ~/.bashrc

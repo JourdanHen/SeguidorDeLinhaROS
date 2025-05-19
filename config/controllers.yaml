@@ -1,20 +1,10 @@
-controller_manager:
-  ros__parameters:
-    update_rate: 10  # Hz
-
 joint_state_broadcaster:
   type: joint_state_broadcaster/JointStateBroadcaster
 
 roda_esquerda_controller:
-  type: velocity_controllers/JointVelocityController
-  joints:
-    - joint_roda_esquerda
-  gains:
-    joint_roda_esquerda: {p: 100.0, i: 0.01, d: 10.0}
+  type: effort_controllers/JointEffortController
+  joint: joint_roda_esquerda
 
 roda_direita_controller:
-  type: velocity_controllers/JointVelocityController
-  joints:
-    - joint_roda_direita
-  gains:
-    joint_roda_direita: {p: 100.0, i: 0.01, d: 10.0}
+  type: effort_controllers/JointEffortController
+  joint: joint_roda_direita
