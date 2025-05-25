@@ -5,6 +5,9 @@ roslaunch robo_seguidor_linha display.launch
  killall gzserver gzclient roslaunch rosmaster
  roslaunch robo_seguidor_linha gazebo.launch
  
+rosrun teleop_twist_keyboard teleop_twist_keyboard.py
+rosrun robo_seguidor_linha simple_wheel_controller.py
+
  
  rqt_image_view
 

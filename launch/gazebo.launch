@@ -18,6 +18,18 @@
   <node name="sensor_processor" pkg="robo_seguidor_linha" type="sensor_processor.py" output="screen"/>
 
   <!-- Carrega os controladores -->
+  <!-- Carrega os parâmetros dos controladores (do controllers.yaml) -->
+  <rosparam file="$(find robo_seguidor_linha)/config/controllers.yaml" command="load"/>
+
+  <!-- Inicia o gerenciador de controladores e carrega os controladores especificados -->
+  <!-- Certifique-se de incluir 'joint_state_broadcaster' aqui -->
+  <node name="controller_spawner" pkg="controller_manager" type="spawner" respawn="false"
+    output="screen" ns="/" 
+    args="joint_state_broadcaster roda_esquerda_controller roda_direita_controller"/>
+
+  <!-- Publicador de estado do robô (para TF e RViz) -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"
+    respawn="false" output="screen"/>
 
 
 </launch>
