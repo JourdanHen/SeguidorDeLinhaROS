@@ -177,7 +177,7 @@
   <joint name="${name}_joint" type="fixed">
     <parent link="base_link"/>
     <child link="${name}_link"/>
-    <origin xyz="${xyz}" rpy="0 -${M_PI/2} 0"/>  <!-- Orientado para baixo ${M_PI/2} -->
+    <origin xyz="${xyz}" rpy="0 ${M_PI/2} 0"/>  <!-- Orientado para baixo ${M_PI/2} -->
   </joint>
 
   <!-- Sensor tipo câmera para detecção de cor -->
@@ -191,8 +191,8 @@
           <height>32</height>
         </image>
         <clip>
-          <near>0.01</near>
-          <far>0.1</far>
+          <near>0.001</near>
+          <far>0.2</far>
         </clip>
       </camera>
       <plugin name="${name}_plugin" filename="libgazebo_ros_camera.so">
