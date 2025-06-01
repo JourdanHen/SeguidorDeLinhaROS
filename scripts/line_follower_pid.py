@@ -17,8 +17,8 @@ class LineFollowerPID:
         # P: Aumenta a força da correção. Se muito alto, o robô oscila.
         # I: Ajuda a eliminar erros residuais. Se muito alto, causa overshoot e instabilidade lenta.
         # D: Suaviza a resposta, reduzindo oscilações. Se muito alto, causa jitter/ruído.
-        self.Kp = 0.3  # Ganho Proporcional
-        self.Ki = 0.0001 # Ganho Integral (geralmente pequeno)
+        self.Kp = 0.2  # Ganho Proporcional
+        self.Ki = 0.001 # Ganho Integral (geralmente pequeno)
         self.Kd = 0.05 # Ganho Derivativo
 
         # --- Variáveis do PID ---
