@@ -1,113 +1,118 @@
 #!/usr/bin/env python3
 import rospy
-from std_msgs.msg import Int32MultiArray
 from geometry_msgs.msg import Twist
+from std_msgs.msg import Int32MultiArray, Float64
 
 class LineFollowerPID:
     def __init__(self):
-        rospy.init_node("line_follower_pid")
+        rospy.init_node('line_follower_pid', anonymous=True)
 
-        # --- Parâmetros Configuráveis ---
-        self.kp = rospy.get_param("~kp", 0.8)  # Ganho Proporcional
-        self.ki = rospy.get_param("~ki", 0.001) # Ganho Integral
-        self.kd = rospy.get_param("~kd", 0.1)  # Ganho Derivativo
-        self.base_speed = rospy.get_param("~base_speed", 0.1) # Velocidade linear base (m/s)
-        self.max_angular_speed = rospy.get_param("~max_angular_speed", 1.0) # Velocidade angular máxima (rad/s)
-        self.sensor_topic = rospy.get_param("~sensor_topic", "/line_sensors")
-        self.cmd_vel_topic = rospy.get_param("~cmd_vel_topic", "/cmd_vel")
-        self.num_sensors = 13 # Baseado no sensor_processor.py
-        # Pesos para cálculo do erro (ajuste conforme necessário)
-        # Ex: [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
-        # Índices: 6  5   4   3   2   1  0  7  8  9  10 11 12 (Esquerda -> Direita)
-        self.weights = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
-        # -----------------------------
+        # --- Parâmetros do Robô ---
+        self.linear_speed = 0.1  # Velocidade linear base do robô (m/s)
+        self.wheel_radius = 0.028  # Raio da roda em metros (do seu simple_wheel_controller)
+        self.wheel_separation = 0.128  # Distância entre as rodas (do seu simple_wheel_controller)
 
-        # Variáveis do PID
+        # --- Ganhos PID ---
+        # Ajuste esses valores para o comportamento desejado do robô
+        # P: Aumenta a força da correção. Se muito alto, o robô oscila.
+        # I: Ajuda a eliminar erros residuais. Se muito alto, causa overshoot e instabilidade lenta.
+        # D: Suaviza a resposta, reduzindo oscilações. Se muito alto, causa jitter/ruído.
+        self.Kp = 0.3  # Ganho Proporcional
+        self.Ki = 0.0001 # Ganho Integral (geralmente pequeno)
+        self.Kd = 0.05 # Ganho Derivativo
+
+        # --- Variáveis do PID ---
         self.last_error = 0.0
-        self.integral = 0.0
-        self.last_time = rospy.Time.now()
+        self.integral_error = 0.0
+        self.max_angular_speed = 3.0 # Limite para a velocidade angular (rad/s) para evitar rotações excessivas
 
-        # Publicador para comandos de velocidade
-        self.cmd_pub = rospy.Publisher(self.cmd_vel_topic, Twist, queue_size=1)
-
-        # Subscritor para os sensores de linha
-        rospy.Subscriber(self.sensor_topic, Int32MultiArray, self.sensor_callback)
-
-        rospy.loginfo("Controlador PID Seguidor de Linha iniciado.")
-        rospy.loginfo(f"Kp: {self.kp}, Ki: {self.ki}, Kd: {self.kd}")
-        rospy.loginfo(f"Velocidade Base: {self.base_speed}")
+        # --- Mapeamento de pesos dos sensores ---
+        # O índice 0 é o sensor central.
+        # Pesos negativos para sensores à esquerda, positivos para direita.
+        # Aumente os valores absolutos para sensores mais distantes do centro.
+        self.sensor_weights = [
+             0,    # sensor_center (idx 0)
+            -1,    # sensor_left1 (idx 1)
+            -2,    # sensor_left2 (idx 2)
+            -3,    # sensor_left3 (idx 3)
+            -4,    # sensor_left4 (idx 4)
+            -5,    # sensor_left5 (idx 5)
+            -6,    # sensor_left6 (idx 6)
+             1,    # sensor_right1 (idx 7)
+             2,    # sensor_right2 (idx 8)
+             3,    # sensor_right3 (idx 9)
+             4,    # sensor_right4 (idx 10)
+             5,    # sensor_right5 (idx 11)
+             6     # sensor_right6 (idx 12)
+        ]
+        
+        # --- Publicadores e Subscritores ---
+        self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
+        rospy.Subscriber('/line_sensors', Int32MultiArray, self.sensor_callback)
+        
+        rospy.loginfo("Nó do controlador PID de seguidor de linha iniciado.")
 
     def sensor_callback(self, msg):
-        current_time = rospy.Time.now()
-        dt = (current_time - self.last_time).to_sec()
-        if dt == 0:
-            return # Evita divisão por zero
-
         sensor_values = msg.data
-        if len(sensor_values) != self.num_sensors:
-            rospy.logwarn_throttle(5, f"Número incorreto de sensores recebido: {len(sensor_values)}, esperado: {self.num_sensors}")
-            return
-
-        # --- Cálculo do Erro Ponderado ---
-        error_sum = 0.0
-        weight_sum = 0.0
-        active_sensors = sum(sensor_values)
-
-        if active_sensors > 0:
-            # Mapeia os índices da lista de sensores para os pesos
-            # Esquerda (índices 1-6) -> pesos negativos
-            # Centro (índice 0) -> peso 0
-            # Direita (índices 7-12) -> pesos positivos
-            for i in range(self.num_sensors):
-                if i == 0: # Sensor central
-                    weight_index = 6
-                elif 1 <= i <= 6: # Sensores esquerdos
-                    weight_index = 6 - i
-                else: # Sensores direitos (7 a 12)
-                    weight_index = i # Os pesos já começam em 1 para o índice 7
-                
-                error_sum += self.weights[weight_index] * sensor_values[i]
-                weight_sum += sensor_values[i]
-            
-            current_error = error_sum / weight_sum
-            self.last_error = current_error # Atualiza o último erro válido
+        
+        # --- 1. Calcular o Erro ---
+        # O erro é a soma ponderada das leituras dos sensores
+        current_error = 0.0
+        active_sensors_count = 0
+        
+        # Iterar sobre os sensores e calcular o erro
+        for i in range(len(sensor_values)):
+            if sensor_values[i] == 1:  # Se o sensor detectar a linha branca
+                current_error += self.sensor_weights[i]
+                active_sensors_count += 1
+        
+        # Normalizar o erro (opcional, mas recomendado para estabilidade)
+        # Se nenhum sensor estiver na linha, o erro pode ser 0 ou um valor que indica "perda de linha"
+        if active_sensors_count == 0:
+            # Se a linha for perdida, manter o último erro ou ir reto
+            # Aqui, para simplificar, se não vê linha, mantemos a velocidade linear e sem correção angular
+            # Você pode ajustar isso para uma estratégia de busca de linha (ex: girar no último sentido)
+            angular_z = 0.0 
+            rospy.logwarn("Linha não detectada. Robô pode estar perdido.")
         else:
-            # Se nenhum sensor detecta a linha, usa o último erro conhecido
-            # (ou poderia implementar uma estratégia de busca)
-            current_error = self.last_error 
-            rospy.logwarn_throttle(1, "Nenhum sensor detectando a linha!")
-        # ----------------------------------
+            # O erro é a soma ponderada. Você pode dividir pelo número de sensores ativos
+            # para normalizar, ou ajustar os pesos e Kp.
+            # current_error /= active_sensors_count # Descomente para normalizar se precisar
 
-        # --- Cálculo do PID ---
-        self.integral += current_error * dt
-        # Limita o termo integral para evitar windup
-        self.integral = max(min(self.integral, 5.0), -5.0) 
+            # --- 2. Calcular os Termos PID ---
+            # Termo Proporcional
+            proportional = self.Kp * current_error
 
-        derivative = (current_error - self.last_error) / dt
-        # ---------------------
+            # Termo Integral (acumula erros passados para corrigir desvios persistentes)
+            self.integral_error += current_error
+            # Limitar o erro integral para evitar "wind-up"
+            if self.integral_error > 50: self.integral_error = 50
+            if self.integral_error < -50: self.integral_error = -50
+            integral = self.Ki * self.integral_error
 
-        # --- Cálculo da Saída de Controle (Velocidade Angular) ---
-        angular_velocity = -(self.kp * current_error + self.ki * self.integral + self.kd * derivative)
-        # Limita a velocidade angular
-        angular_velocity = max(min(angular_velocity, self.max_angular_speed), -self.max_angular_speed)
-        # -------------------------------------------------------
+            # Termo Derivativo (reage à taxa de mudança do erro para suavizar a resposta)
+            derivative = self.Kd * (current_error - self.last_error)
+            self.last_error = current_error
 
-        # Cria e publica a mensagem Twist
-        twist_msg = Twist()
-        twist_msg.linear.x = self.base_speed if active_sensors > 0 else 0.0 # Para se nenhum sensor detectar
-        twist_msg.angular.z = angular_velocity
-        self.cmd_pub.publish(twist_msg)
+            # --- 3. Calcular a Velocidade Angular de Saída ---
+            angular_z = -(proportional + integral + derivative)
 
-        # Atualiza variáveis para a próxima iteração
-        # self.last_error = current_error # Movido para dentro do if active_sensors > 0
-        self.last_time = current_time
-
-        # rospy.loginfo(f"Erro: {current_error:.2f}, Integral: {self.integral:.2f}, Derivada: {derivative:.2f}, AngularVel: {angular_velocity:.2f}")
+            # Limitar a velocidade angular para evitar movimentos bruscos
+            angular_z = max(min(angular_z, self.max_angular_speed), -self.max_angular_speed)
+        
+        # --- 4. Publicar Comandos de Velocidade ---
+        twist_cmd = Twist()
+        twist_cmd.linear.x = self.linear_speed
+        twist_cmd.angular.z = angular_z
+        
+        self.cmd_vel_pub.publish(twist_cmd)
+        
+        # --- Logging para Depuração ---
+        rospy.loginfo(f"Sensores: {sensor_values} | Erro: {current_error:.2f} | Angular Z: {angular_z:.2f}")
 
 if __name__ == '__main__':
     try:
         controller = LineFollowerPID()
         rospy.spin()
     except rospy.ROSInterruptException:
-        pass
-
+        rospy.loginfo("Nó PID de seguidor de linha encerrado.")
