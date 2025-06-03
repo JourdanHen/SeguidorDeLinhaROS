@@ -17,14 +17,14 @@ class LineFollowerPID:
         # P: Aumenta a força da correção. Se muito alto, o robô oscila.
         # I: Ajuda a eliminar erros residuais. Se muito alto, causa overshoot e instabilidade lenta.
         # D: Suaviza a resposta, reduzindo oscilações. Se muito alto, causa jitter/ruído.
-        self.Kp = 0.2  # Ganho Proporcional
+        self.Kp = 0.22  # Ganho Proporcional
         self.Ki = 0.001 # Ganho Integral (geralmente pequeno)
         self.Kd = 0.05 # Ganho Derivativo
 
         # --- Variáveis do PID ---
         self.last_error = 0.0
         self.integral_error = 0.0
-        self.max_angular_speed = 3.0 # Limite para a velocidade angular (rad/s) para evitar rotações excessivas
+        self.max_angular_speed = 3.5 # Limite para a velocidade angular (rad/s) para evitar rotações excessivas
 
         # --- Mapeamento de pesos dos sensores ---
         # O índice 0 é o sensor central.

@@ -4,6 +4,7 @@
     <static>true</static>
     <link name="link_pista">
       <visual name="visual_pista">
+        <pose>0 0 0.0001 0 0 0</pose> 
         <geometry>
           <plane>
             <normal>0 0 1</normal>
