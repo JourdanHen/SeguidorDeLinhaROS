@@ -71,7 +71,7 @@ class LineFollowerPID:
         self.pid_enabled = False # O PID começa desativado
         self.data_logging = [] # Lista para armazenar os dados para o arquivo
         self.last_sensor_values = [0] * len(self.sensor_weights) # Para guardar a última leitura
-        self.last_angular_z = 0.0 # Para guardar a última saída angular
+        self.last_angular_z_command = 0.0 # Guarda o último comando angular válido
         self.current_error = 0.0 # Guardar o erro atual para o log
         self.linear_x_output = 0.0 # Guardar a saída linear atual
 
@@ -125,63 +125,64 @@ class LineFollowerPID:
                 current_error += self.sensor_weights[i]
                 active_sensors_count += 1
         
-        self.current_error = current_error
+        self.current_error = current_error # Guarda o erro calculado para o log
 
         twist_cmd = Twist()
         
         if self.pid_enabled:
-            if active_sensors_count == 0:
-                # Aqui, para simplificar, se não vê linha, mantemos a velocidade linear e sem correção angular
-                angular_z = 0.0 
-                rospy.logwarn("Linha não detectada. Robô pode estar perdido. Indo reto.")
-            else:
-                # O erro é a soma ponderada. Você pode dividir pelo número de sensores ativos
-                # para normalizar, ou ajustar os pesos e Kp.
-                # current_error /= active_sensors_count # Descomente para normalizar se precisar
-
-                # --- 2. Calcular os Termos PID ---
-                # Termo Proporcional
+            # Se a linha for detectada, calcula o PID normalmente
+            if active_sensors_count > 0: # Corrigido para > 0 para garantir que há sensor na linha
                 proportional = self.Kp * current_error
                 
-                # Termo Integral (acumula erros passados para corrigir desvios persistentes)
                 self.integral_error += current_error
-                # Limitar o erro integral para evitar "wind-up"
                 if self.integral_error > 50: self.integral_error = 50
                 if self.integral_error < -50: self.integral_error = -50
                 integral = self.Ki * self.integral_error
 
-                # Termo Derivativo (reage à taxa de mudança do erro para suavizar a resposta)
                 derivative = self.Kd * (current_error - self.last_error)
                 self.last_error = current_error
 
-                # --- 3. Calcular a Velocidade Angular de Saída ---
-                angular_z = -(proportional + integral + derivative)
-                # Limitar a velocidade angular para evitar movimentos bruscos 
-                angular_z = max(min(angular_z, self.max_angular_speed), -self.max_angular_speed)
+                # Calcula a nova velocidade angular e a guarda
+                angular_z_output = -(proportional + integral + derivative) 
+                angular_z_output = max(min(angular_z_output, self.max_angular_speed), -self.max_angular_speed)
+                self.last_angular_z_command = angular_z_output # Atualiza o último comando válido
+
+                rospy.loginfo(f"Linha DETECTADA. Erro: {self.current_error:.2f}")
+
+            # Se a linha for perdida (active_sensors_count == 0)
+            else:
+                # Mantém a última velocidade angular conhecida
+                angular_z_output = self.last_angular_z_command 
+                # Opcional: Reduzir a velocidade linear ao perder a linha
+                # twist_cmd.linear.x = self.linear_speed * 0.5 
+                rospy.logwarn("Linha NÃO DETECTADA. Mantendo última virada.")
             
             twist_cmd.linear.x = self.linear_speed
-            twist_cmd.angular.z = angular_z
+            twist_cmd.angular.z = angular_z_output
         else:
             # PID desativado, robô para completamente
-            twist_cmd.linear.x = 0.0 # VELOCIDADE LINEAR ZERO
-            twist_cmd.angular.z = 0.0 # VELOCIDADE ANGULAR ZERO
-            self.last_error = 0.0 # Resetar erro PID quando desativado
-            self.integral_error = 0.0 # Resetar integral
-            angular_z = 0.0 # Garantir que o log mostre 0.0 para angular_z quando desligado
-
+            twist_cmd.linear.x = 0.0
+            twist_cmd.angular.z = 0.0
+            # Resetar variáveis PID quando desativado
+            self.last_error = 0.0 
+            self.integral_error = 0.0
+            # Garante que o log mostre 0.0 para angular_z quando desligado
+            angular_z_output = 0.0 
+            self.last_angular_z_command = 0.0 # Zera também o último comando conhecido ao parar
 
         self.linear_x_output = twist_cmd.linear.x
-        self.last_angular_z = twist_cmd.angular.z
+        self.last_angular_z = twist_cmd.angular.z # Usa o comando final que será publicado para o log
 
         self.cmd_vel_pub.publish(twist_cmd)
         
         # --- Log para Depuração e Coleta de Dados ---
         if self.pid_enabled:
+            # Garante que o RMSE é calculado com base nos comandos que foram realmente enviados
             self.data_logging.append([
                 rospy.get_time(),
                 *self.last_sensor_values,
                 self.current_error,
-                self.last_angular_z,
+                self.last_angular_z, # Usar a velocidade angular final publicada
                 self.linear_x_output
             ])
             rospy.loginfo(f"PID ATIVO | Sensores: {self.last_sensor_values} | Erro: {self.current_error:.2f} | Angular Z: {self.last_angular_z:.2f}")
