@@ -2,6 +2,25 @@
 import rospy
 from geometry_msgs.msg import Twist
 from std_msgs.msg import Int32MultiArray, Float64
+import math
+import csv
+import time # Para gerar timestamp no nome do arquivo
+
+# --- Para captura de tecla sem bloqueio ---
+import sys
+import select
+import termios
+import tty
+# --- Fim da importação de captura de tecla ---
+
+# Mensagens de controle de teclado
+msg_control = """
+Controle do PID:
+'s': Ligar/Desligar o controlador PID
+'q': Sair do nó (salva dados e encerra)
+
+Robô PARADO quando o PID está desligado.
+"""
 
 class LineFollowerPID:
     def __init__(self):
@@ -9,27 +28,25 @@ class LineFollowerPID:
 
         # --- Parâmetros do Robô ---
         self.linear_speed = 0.1  # Velocidade linear base do robô (m/s)
-        self.wheel_radius = 0.028  # Raio da roda em metros (do seu simple_wheel_controller)
-        self.wheel_separation = 0.128  # Distância entre as rodas (do seu simple_wheel_controller)
+        self.wheel_radius = 0.028
+        self.wheel_separation = 0.128
 
         # --- Ganhos PID ---
-        # Ajuste esses valores para o comportamento desejado do robô
-        # P: Aumenta a força da correção. Se muito alto, o robô oscila.
-        # I: Ajuda a eliminar erros residuais. Se muito alto, causa overshoot e instabilidade lenta.
-        # D: Suaviza a resposta, reduzindo oscilações. Se muito alto, causa jitter/ruído.
-        self.Kp = 0.22  # Ganho Proporcional
-        self.Ki = 0.001 # Ganho Integral (geralmente pequeno)
-        self.Kd = 0.05 # Ganho Derivativo
+        self.Kp = 0.2
+        self.Ki = 0.001
+        self.Kd = 0.05
 
         # --- Variáveis do PID ---
         self.last_error = 0.0
         self.integral_error = 0.0
-        self.max_angular_speed = 3.5 # Limite para a velocidade angular (rad/s) para evitar rotações excessivas
+        self.max_angular_speed = 3
+
+        # --- Variáveis para cálculo do RMSE ---
+        self.sum_squared_error = 0.0
+        self.error_sample_count = 0
+        self.rmse_pub = rospy.Publisher('/line_follower/rmse', Float64, queue_size=1) # Publicador para o RMSE
 
         # --- Mapeamento de pesos dos sensores ---
-        # O índice 0 é o sensor central.
-        # Pesos negativos para sensores à esquerda, positivos para direita.
-        # Aumente os valores absolutos para sensores mais distantes do centro.
         self.sensor_weights = [
              0,    # sensor_center (idx 0)
             -1,    # sensor_left1 (idx 1)
@@ -48,71 +65,182 @@ class LineFollowerPID:
         
         # --- Publicadores e Subscritores ---
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
-        rospy.Subscriber('/line_sensors', Int32MultiArray, self.sensor_callback)
+        self.sensor_sub = rospy.Subscriber('/line_sensors', Int32MultiArray, self.sensor_callback)
         
+        # --- Controle de estado do PID e coleta de dados ---
+        self.pid_enabled = False # O PID começa desativado
+        self.data_logging = [] # Lista para armazenar os dados para o arquivo
+        self.last_sensor_values = [0] * len(self.sensor_weights) # Para guardar a última leitura
+        self.last_angular_z = 0.0 # Para guardar a última saída angular
+        self.current_error = 0.0 # Guardar o erro atual para o log
+        self.linear_x_output = 0.0 # Guardar a saída linear atual
+
         rospy.loginfo("Nó do controlador PID de seguidor de linha iniciado.")
+        rospy.loginfo(msg_control)
+
+        # --- Configuração para leitura de tecla ---
+        self.settings = termios.tcgetattr(sys.stdin) # Salva as configurações originais do terminal
+        tty.setcbreak(sys.stdin.fileno()) # Muda para o modo "cbreak" (não espera Enter)
+
+        # Iniciar um timer para leitura de teclado em segundo plano
+        rospy.Timer(rospy.Duration(0.1), self.key_check_callback)
+
+        # Registrar um callback para quando o nó for desligado
+        rospy.on_shutdown(self.shutdown_hook)
+
+    def key_check_callback(self, event):
+        if select.select([sys.stdin], [], [], 0)[0] == [sys.stdin]:
+            key = sys.stdin.read(1)
+            self.key_handler(key)
+
+    def key_handler(self, key):
+        if key == 's':
+            self.pid_enabled = not self.pid_enabled
+            if self.pid_enabled:
+                rospy.loginfo("Controle PID ATIVADO.")
+                # Resetar variáveis PID ao ativar para uma nova "corrida"
+                self.last_error = 0.0
+                self.integral_error = 0.0
+                self.data_logging = [] # Limpa dados anteriores para nova coleta
+                rospy.loginfo("Coleta de dados para RMSE iniciada.")
+            else:
+                rospy.loginfo("Controle PID DESATIVADO. Robô PARADO.")
+                self.save_data_to_file() # Salva os dados quando desativado
+                rospy.loginfo("Coleta de dados para RMSE finalizada e salva.")
+        elif key == 'q':
+            rospy.loginfo("Tecla 'q' pressionada. Encerrando nó.")
+            rospy.signal_shutdown("Usuário solicitou encerramento.")
+        else:
+            rospy.loginfo(f"Tecla '{key}' pressionada. Comandos: 's' para toggle PID, 'q' para sair.")
+
 
     def sensor_callback(self, msg):
-        sensor_values = msg.data
+        self.last_sensor_values = msg.data
         
-        # --- 1. Calcular o Erro ---
-        # O erro é a soma ponderada das leituras dos sensores
         current_error = 0.0
         active_sensors_count = 0
         
-        # Iterar sobre os sensores e calcular o erro
-        for i in range(len(sensor_values)):
-            if sensor_values[i] == 1:  # Se o sensor detectar a linha branca
+        for i in range(len(self.last_sensor_values)):
+            if self.last_sensor_values[i] == 1:
                 current_error += self.sensor_weights[i]
                 active_sensors_count += 1
         
-        # Normalizar o erro (opcional, mas recomendado para estabilidade)
-        # Se nenhum sensor estiver na linha, o erro pode ser 0 ou um valor que indica "perda de linha"
-        if active_sensors_count == 0:
-            # Se a linha for perdida, manter o último erro ou ir reto
-            # Aqui, para simplificar, se não vê linha, mantemos a velocidade linear e sem correção angular
-            # Você pode ajustar isso para uma estratégia de busca de linha (ex: girar no último sentido)
-            angular_z = 0.0 
-            rospy.logwarn("Linha não detectada. Robô pode estar perdido.")
-        else:
-            # O erro é a soma ponderada. Você pode dividir pelo número de sensores ativos
-            # para normalizar, ou ajustar os pesos e Kp.
-            # current_error /= active_sensors_count # Descomente para normalizar se precisar
+        self.current_error = current_error
 
-            # --- 2. Calcular os Termos PID ---
-            # Termo Proporcional
-            proportional = self.Kp * current_error
-
-            # Termo Integral (acumula erros passados para corrigir desvios persistentes)
-            self.integral_error += current_error
-            # Limitar o erro integral para evitar "wind-up"
-            if self.integral_error > 50: self.integral_error = 50
-            if self.integral_error < -50: self.integral_error = -50
-            integral = self.Ki * self.integral_error
-
-            # Termo Derivativo (reage à taxa de mudança do erro para suavizar a resposta)
-            derivative = self.Kd * (current_error - self.last_error)
-            self.last_error = current_error
-
-            # --- 3. Calcular a Velocidade Angular de Saída ---
-            angular_z = -(proportional + integral + derivative)
-
-            # Limitar a velocidade angular para evitar movimentos bruscos
-            angular_z = max(min(angular_z, self.max_angular_speed), -self.max_angular_speed)
-        
-        # --- 4. Publicar Comandos de Velocidade ---
         twist_cmd = Twist()
-        twist_cmd.linear.x = self.linear_speed
-        twist_cmd.angular.z = angular_z
         
+        if self.pid_enabled:
+            if active_sensors_count == 0:
+                # Aqui, para simplificar, se não vê linha, mantemos a velocidade linear e sem correção angular
+                angular_z = 0.0 
+                rospy.logwarn("Linha não detectada. Robô pode estar perdido. Indo reto.")
+            else:
+                # O erro é a soma ponderada. Você pode dividir pelo número de sensores ativos
+                # para normalizar, ou ajustar os pesos e Kp.
+                # current_error /= active_sensors_count # Descomente para normalizar se precisar
+
+                # --- 2. Calcular os Termos PID ---
+                # Termo Proporcional
+                proportional = self.Kp * current_error
+                
+                # Termo Integral (acumula erros passados para corrigir desvios persistentes)
+                self.integral_error += current_error
+                # Limitar o erro integral para evitar "wind-up"
+                if self.integral_error > 50: self.integral_error = 50
+                if self.integral_error < -50: self.integral_error = -50
+                integral = self.Ki * self.integral_error
+
+                # Termo Derivativo (reage à taxa de mudança do erro para suavizar a resposta)
+                derivative = self.Kd * (current_error - self.last_error)
+                self.last_error = current_error
+
+                # --- 3. Calcular a Velocidade Angular de Saída ---
+                angular_z = -(proportional + integral + derivative)
+                # Limitar a velocidade angular para evitar movimentos bruscos 
+                angular_z = max(min(angular_z, self.max_angular_speed), -self.max_angular_speed)
+            
+            twist_cmd.linear.x = self.linear_speed
+            twist_cmd.angular.z = angular_z
+        else:
+            # PID desativado, robô para completamente
+            twist_cmd.linear.x = 0.0 # VELOCIDADE LINEAR ZERO
+            twist_cmd.angular.z = 0.0 # VELOCIDADE ANGULAR ZERO
+            self.last_error = 0.0 # Resetar erro PID quando desativado
+            self.integral_error = 0.0 # Resetar integral
+            angular_z = 0.0 # Garantir que o log mostre 0.0 para angular_z quando desligado
+
+
+        self.linear_x_output = twist_cmd.linear.x
+        self.last_angular_z = twist_cmd.angular.z
+
         self.cmd_vel_pub.publish(twist_cmd)
         
-        # --- Logging para Depuração ---
-        rospy.loginfo(f"Sensores: {sensor_values} | Erro: {current_error:.2f} | Angular Z: {angular_z:.2f}")
+        # --- Log para Depuração e Coleta de Dados ---
+        if self.pid_enabled:
+            self.data_logging.append([
+                rospy.get_time(),
+                *self.last_sensor_values,
+                self.current_error,
+                self.last_angular_z,
+                self.linear_x_output
+            ])
+            rospy.loginfo(f"PID ATIVO | Sensores: {self.last_sensor_values} | Erro: {self.current_error:.2f} | Angular Z: {self.last_angular_z:.2f}")
+        else:
+            rospy.loginfo(f"PID INATIVO | Sensores: {self.last_sensor_values} | Erro: {self.current_error:.2f} | Angular Z: {self.last_angular_z:.2f} (Robô PARADO)")
 
+
+    def save_data_to_file(self):
+        if not self.data_logging:
+            rospy.logwarn("Nenhum dado coletado para salvar ou calcular RMSE.")
+            return
+
+        timestamp = time.strftime("%Y%m%d_%H%M%S")
+        filename = f"line_follower_data_{timestamp}.csv"
+        
+        header = [
+            "timestamp",
+            *[f"sensor_{i}" for i in range(len(self.last_sensor_values))],
+            "error",
+            "angular_z_output",
+            "linear_x_output"
+        ]
+
+        try:
+            with open(filename, 'w', newline='') as csvfile:
+                writer = csv.writer(csvfile)
+                writer.writerow(header)
+                writer.writerows(self.data_logging)
+            rospy.loginfo(f"Dados salvos em: {filename}")
+
+            sum_squared_error_for_rmse = sum([(entry[len(self.last_sensor_values) + 1])**2 for entry in self.data_logging])
+            error_sample_count_for_rmse = len(self.data_logging)
+
+            if error_sample_count_for_rmse > 0:
+                mean_squared_error = sum_squared_error_for_rmse / error_sample_count_for_rmse
+                rmse = math.sqrt(mean_squared_error)
+                rospy.loginfo(f"RMSE calculado para os dados salvos: {rmse:.4f}")
+                
+                rmse_msg = Float64()
+                rmse_msg.data = rmse
+                self.rmse_pub.publish(rmse_msg)
+            else:
+                rospy.logwarn("Nenhum dado de erro coletado para calcular RMSE ao salvar.")
+
+        except Exception as e:
+            rospy.logerr(f"Erro ao salvar dados ou calcular RMSE: {e}")
+
+
+    def shutdown_hook(self):
+        rospy.loginfo("Nó PID de seguidor de linha encerrando.")
+        if self.pid_enabled or self.data_logging:
+             self.save_data_to_file()
+        
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.settings)
+        rospy.loginfo("Configurações do terminal restauradas.")
+        
 if __name__ == '__main__':
     try:
         controller = LineFollowerPID()
         rospy.spin()
     except rospy.ROSInterruptException:
-        rospy.loginfo("Nó PID de seguidor de linha encerrado.")
+        pass

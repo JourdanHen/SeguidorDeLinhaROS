@@ -67,7 +67,7 @@
       <shadows>true</shadows>
     </scene>
 
-    <gravity>0 0 -9.8</gravity>
+    <gravity>0 0 -20</gravity>
 
     <model name="linha_reta_inferior">
       <static>true</static>

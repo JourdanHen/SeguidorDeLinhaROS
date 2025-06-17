@@ -8,3 +8,5 @@ log/
 *.swo
 *~ 
 .ros/
+*.csv
+analyze_line_follower.py

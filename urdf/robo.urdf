@@ -9,6 +9,14 @@
     <color rgba="1 0 0 1"/>
   </material>
 
+  <link name="dummy_link"/>
+
+  <joint name="dummy_joint" type="fixed">
+    <parent link="dummy_link"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
   <!-- Propriedades Gazebo (Física) -->
   <gazebo reference="base_link">
     <material>Gazebo/Grey</material>
@@ -27,7 +35,7 @@
     <surface>
       <friction>
         <ode>
-          <slip>0.1</slip> <!-- Permite algum deslize realista -->
+          <slip>0.2</slip> <!-- Permite algum deslize realista -->
         </ode>
       </friction>
     </surface>
@@ -42,7 +50,7 @@
     <surface>
       <friction>
         <ode>
-          <slip>0</slip>
+          <slip>0.2</slip>
         </ode>
       </friction>
     </surface>
