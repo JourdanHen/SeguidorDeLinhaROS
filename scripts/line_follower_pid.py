@@ -27,14 +27,14 @@ class LineFollowerPID:
         rospy.init_node('line_follower_pid', anonymous=True)
 
         # --- Parâmetros do Robô ---
-        self.linear_speed = 0.1  # Velocidade linear base do robô (m/s)
+        self.linear_speed = 0.5  # Velocidade linear base do robô (m/s)
         self.wheel_radius = 0.028
         self.wheel_separation = 0.128
 
         # --- Ganhos PID ---
-        self.Kp = 0.2
-        self.Ki = 0.001
-        self.Kd = 0.05
+        self.Kp = 2
+        self.Ki = 0.01
+        self.Kd = 0.5
 
         # --- Variáveis do PID ---
         self.last_error = 0.0

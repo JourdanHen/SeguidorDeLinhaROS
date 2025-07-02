@@ -9,7 +9,7 @@ class TeleopToWheels:
         # Parâmetros do robô
         self.wheel_radius = 0.028  # Raio da roda em metros
         self.wheel_separation = 0.128  # Distância entre as rodas
-        self.effort_multiplier = 10.0  # Multiplicador para converter velocidade em esforço
+        self.effort_multiplier = 1.0  # Multiplicador para converter velocidade em esforço
         
         # Publicadores para os controladores das rodas
         self.pub_left = rospy.Publisher('/roda_esquerda_controller/command', Float64, queue_size=10)
