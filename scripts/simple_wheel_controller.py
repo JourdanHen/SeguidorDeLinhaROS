@@ -30,8 +30,8 @@ class TeleopToWheels:
         right_wheel_velocity = (linear_x + angular_z * self.wheel_separation / 2) / self.wheel_radius
         
         # Converte velocidade em esforço (torque)
-        left_effort = left_wheel_velocity * self.effort_multiplier
-        right_effort = right_wheel_velocity * self.effort_multiplier
+        left_effort = left_wheel_velocity 
+        right_effort = right_wheel_velocity 
         
         # Cria e publica mensagens para os controladores
         left_msg = Float64()
