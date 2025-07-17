@@ -1,14 +1,12 @@
-material pista_material
+material pista/material
 {
   technique
   {
     pass
     {
-      lighting off
       texture_unit
       {
-        texture ../textures/pista.png
-        scale 1 1  // Ajuste para repetição da textura
+        texture pista.png
       }
     }
   }

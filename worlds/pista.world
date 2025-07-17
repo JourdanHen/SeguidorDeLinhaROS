@@ -16,8 +16,8 @@
 
     <!-- Pista como modelo externo -->
     <include>
-      <uri>model://pista</uri>
-      <pose>0 0 0 0 0 0</pose>
+      <uri>model://pista_model</uri>
+      <pose>0 0 0.0001 0 0 0</pose>
     </include>
 
     <!-- Chão padrão do Gazebo (opcional) -->
