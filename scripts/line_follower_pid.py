@@ -39,7 +39,7 @@ class LineFollowerPID:
         # --- Variáveis do PID ---
         self.last_error = 0.0
         self.integral_error = 0.0
-        self.max_angular_speed = 3
+        self.max_angular_speed = 4
 
         # --- Variáveis para cálculo do RMSE ---
         self.sum_squared_error = 0.0

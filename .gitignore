@@ -10,3 +10,4 @@ log/
 .ros/
 *.csv
 analyze_line_follower.py
+DATA/
