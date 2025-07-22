@@ -32,9 +32,9 @@ class LineFollowerPID:
         self.wheel_separation = 0.128
 
         # --- Ganhos PID ---
-        self.Kp = 2
+        self.Kp = 1.2
         self.Ki = 0.01
-        self.Kd = 0.5
+        self.Kd = 0.6
 
         # --- Variáveis do PID ---
         self.last_error = 0.0
