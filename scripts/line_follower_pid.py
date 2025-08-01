@@ -32,7 +32,7 @@ class LineFollowerPID:
         self.wheel_separation = 0.128
 
         # --- Ganhos PID ---
-        self.Kp = 1.2
+        self.Kp = 1.5
         self.Ki = 0.01
         self.Kd = 0.6
 
@@ -117,21 +117,29 @@ class LineFollowerPID:
     def sensor_callback(self, msg):
         self.last_sensor_values = msg.data
         
-        current_error = 0.0
+        # --- NOVO CÁLCULO DO ERRO: MÉDIA DOS PESOS ---
+        total_weighted_sum = 0.0
         active_sensors_count = 0
         
         for i in range(len(self.last_sensor_values)):
-            if self.last_sensor_values[i] == 1:
-                current_error += self.sensor_weights[i]
+            if self.last_sensor_values[i] == 1:  # Se o sensor detectar a linha branca
+                total_weighted_sum += self.sensor_weights[i]
                 active_sensors_count += 1
         
+        # Calcula a média se houver sensores ativos.
+        # Se active_sensors_count for 0, current_error permanece 0.0.
+        if active_sensors_count > 0:
+            current_error = total_weighted_sum / active_sensors_count
+        else:
+            current_error = 0.0 # Se nenhum sensor ativo, erro é 0 (será tratado pela lógica de "linha perdida")
+            
         self.current_error = current_error # Guarda o erro calculado para o log
 
         twist_cmd = Twist()
         
         if self.pid_enabled:
             # Se a linha for detectada, calcula o PID normalmente
-            if active_sensors_count > 0: # Corrigido para > 0 para garantir que há sensor na linha
+            if active_sensors_count > 0: # Garante que há pelo menos um sensor na linha para computar PID
                 proportional = self.Kp * current_error
                 
                 self.integral_error += current_error
@@ -181,8 +189,8 @@ class LineFollowerPID:
             self.data_logging.append([
                 rospy.get_time(),
                 *self.last_sensor_values,
-                self.current_error,
-                self.last_angular_z, # Usar a velocidade angular final publicada
+                self.current_error, 
+                self.last_angular_z, 
                 self.linear_x_output
             ])
             rospy.loginfo(f"PID ATIVO | Sensores: {self.last_sensor_values} | Erro: {self.current_error:.2f} | Angular Z: {self.last_angular_z:.2f}")
