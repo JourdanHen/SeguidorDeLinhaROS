@@ -21,7 +21,7 @@ from skfuzzy import control as ctrl
 
 # Mensagens de controle de teclado
 msg_control = """
-Controle do Robô (Fuzzy):
+Controle do Robô (Fuzzy - Erro Modificado):
 's': Ligar/Desligar o controlador Fuzzy
 'q': Sair do nó (salva dados e encerra)
 
@@ -38,8 +38,6 @@ class LineFollowerFuzzy:
         self.wheel_separation = 0.128
 
         # --- Parâmetros de Escala ---
-        self.Kp_fuzzy_scale = 1.0 
-        self.Kd_fuzzy_scale = 0.5 
         self.max_angular_speed = 4.0 # Limite da velocidade angular de saída: -4 a 4 rad/s
 
         # --- Variáveis para cálculo do RMSE ---
@@ -64,7 +62,7 @@ class LineFollowerFuzzy:
              6     # sensor_right6 (idx 12)
         ]
         
-        # --- Variáveis do Controle Fuzzy ---
+        # --- Variáveis de Controle ---
         self.last_error = 0.0 
         self.current_error = 0.0
         self.last_angular_z_command = 0.0 
@@ -93,114 +91,70 @@ class LineFollowerFuzzy:
 
     def setup_fuzzy_controller(self):
         # --- Variáveis de Entrada Fuzzy ---
-        # Universo do Erro expandido para [-50.0, 50.0]
-        error_universe_range = [-50.0, 50.0] 
+        # NOVO: Universo do Erro expandido para a nova lógica
+        # O erro pode ir de +/- (6 + 5 + ... + 1) / (6 - 1) = +/- 21/5 = +/- 4.2
+        # Então, uma faixa de [-5.0, 5.0] é segura.
+        error_universe_range = [-5.0, 5.0] 
         error = ctrl.Antecedent(np.arange(error_universe_range[0], error_universe_range[1] + 1e-9, 0.1), 'error')
         
-        # Delta Erro: Faixa mantida, universo ligeiramente expandido
-        delta_error_universe_range = [-3.0, 3.0] 
-        delta_error = ctrl.Antecedent(np.arange(delta_error_universe_range[0], delta_error_universe_range[1] + 1e-9, 0.1), 'delta_error')
-
         # --- Variáveis de Saída Fuzzy ---
-        # Velocidade Angular: Universo de -4 a 4 rad/s
-        angular_velocity_universe_range = [-4.0, 4.0]
+        # NOVO: Universo da Velocidade Angular expandido para [-4.0, 4.0] rad/s
+        angular_velocity_universe_range = [-4.5, 4.5]
         angular_velocity = ctrl.Consequent(np.arange(angular_velocity_universe_range[0], angular_velocity_universe_range[1] + 1e-9, 0.01), 'angular_velocity')
 
-
-        # --- Funções de Pertinência para o Erro (Ainda MAIS RESPONSIVAS) ---
-        # Pontos ajustados para ativar termos mais fortes com desvios menores.
-        # As sobreposições são maiores e as inclinações mais íngremes.
-        
-        # Erro Negativo Extremo (NG): Cobrir valores muito negativos
-        # Ativa forte correção a partir de -5, satura rápido
-        error['NG'] = fuzz.trapmf(error.universe, [-50.0, -40.0, -8.0, -4.0]) 
-        # Erro Negativo (N): Valores negativos significativos
-        # Transição mais acentuada de -8 a -0.5
-        error['N'] = fuzz.trimf(error.universe, [-8.0, -4.0, -0.5]) 
-        # Erro Negativo Pequeno (NP): Valores ligeiramente negativos
-        # Muito influente e próximo ao centro, ativa a partir de -1.0
-        error['NP'] = fuzz.trimf(error.universe, [-1.0, -0.3, 0.0]) 
-        # Erro Zero (Z): Região central, EXTREMAMENTE estreita
-        error['Z'] = fuzz.trimf(error.universe, [-0.1, 0.0, 0.1]) # Quase apenas o zero exato
-        # Erro Positivo Pequeno (PP): Valores ligeiramente positivos
-        # Muito influente e próximo ao centro, ativa a partir de 1.0
-        error['PP'] = fuzz.trimf(error.universe, [0.0, 0.3, 1.0]) 
-        # Erro Positivo (P): Valores positivos significativos
-        # Transição mais acentuada de 0.5 a 8.0
-        error['P'] = fuzz.trimf(error.universe, [0.5, 4.0, 8.0]) 
-        # Erro Positivo Extremo (PG): Cobrir valores muito positivos
-        # Ativa forte correção a partir de 4.0, satura rápido
-        error['PG'] = fuzz.trapmf(error.universe, [4.0, 8.0, 40.0, 50.0]) 
+        # --- Funções de Pertinência para o Erro (Ajustadas para a nova lógica) ---
+        # Mapeando os pontos de erro da sua tabela para os termos fuzzy
+        error['E_ExtremoNeg'] = fuzz.trapmf(error.universe, [-45.0, -40.0, -3.5, -3.0]) # Erro <= -3.5 (satura em -4)
+        error['E_AltoNeg'] = fuzz.trimf(error.universe, [-3.5, -3.0, -2.5]) # Erro = -3.2 a -3.0
+        error['E_MedioNeg'] = fuzz.trimf(error.universe, [-3.0, -2.5, -1.5]) # Erro entre -3 e -2
+        error['E_BaixoNeg'] = fuzz.trimf(error.universe, [-2.0, -1.5, -0.5]) # Erro entre -2 e -1
+        error['E_PequenoNeg'] = fuzz.trimf(error.universe, [-1.5, -1.0, -0.1]) # Erro = -1
+        error['E_Zero'] = fuzz.trimf(error.universe, [-0.5, 0.0, 0.5]) # Erro = 0
+        error['E_PequenoPos'] = fuzz.trimf(error.universe, [0.1, 1.0, 1.5]) # Erro = 1
+        error['E_BaixoPos'] = fuzz.trimf(error.universe, [0.5, 1.5, 2.0]) # Erro entre 1 e 2
+        error['E_MedioPos'] = fuzz.trimf(error.universe, [1.5, 2.5, 3.0]) # Erro entre 2 e 3
+        error['E_AltoPos'] = fuzz.trimf(error.universe, [2.5, 3.2, 3.5]) # Erro = 3
+        error['E_ExtremoPos'] = fuzz.trapmf(error.universe, [3.0, 3.5, 40.0, 45.0]) # Erro >= 3.5 (satura em 4)
 
 
-        # --- Funções de Pertinência para o Delta Erro (Mantidas, já são bem agressivas) ---
-        # 'Zero' muito estreito, 'Neg' e 'Pos' ativam rápido.
-        delta_error['Neg'] = fuzz.trimf(delta_error.universe, [-3.0, -0.2, 0.0]) 
-        delta_error['Zero'] = fuzz.trimf(delta_error.universe, [-0.1, 0.0, 0.1]) 
-        delta_error['Pos'] = fuzz.trimf(delta_error.universe, [0.0, 0.2, 3.0])   
+        # --- Funções de Pertinência para a Velocidade Angular (Saída) ---
+        # Mapeando diretamente para os valores da sua tabela.
+        # Nomes foram ajustados para refletir os valores
+        angular_velocity['VE_Forte_Max'] = fuzz.trimf(angular_velocity.universe, [3.5, 4.0, 4.5])
+        angular_velocity['VE_Forte'] = fuzz.trimf(angular_velocity.universe, [2.5, 3.2, 3.5])
+        angular_velocity['VE_Medio'] = fuzz.trimf(angular_velocity.universe, [1.5, 2.5, 3.0])
+        angular_velocity['VE_Fraco'] = fuzz.trimf(angular_velocity.universe, [0.5, 1.0, 1.5])
+        angular_velocity['VE_Min'] = fuzz.trimf(angular_velocity.universe, [0.1, 0.5, 1.0])
+        angular_velocity['Reto'] = fuzz.trimf(angular_velocity.universe, [-0.2, 0.0, 0.2])
+        angular_velocity['VD_Min'] = fuzz.trimf(angular_velocity.universe, [-1.0, -0.5, -0.1])
+        angular_velocity['VD_Fraco'] = fuzz.trimf(angular_velocity.universe, [-1.5, -1.0, -0.5])
+        angular_velocity['VD_Medio'] = fuzz.trimf(angular_velocity.universe, [-3.0, -2.5, -1.5])
+        angular_velocity['VD_Forte'] = fuzz.trimf(angular_velocity.universe, [-3.5, -3.2, -2.5])
+        angular_velocity['VD_Forte_Max'] = fuzz.trimf(angular_velocity.universe, [-4.5, -4.0, -3.5])
 
-        # --- Funções de Pertinência para a Velocidade Angular (Saída - AINDA MAIS AGRESSIVAS) ---
-        # Aumentadas para serem ainda mais próximas dos limites -4.0 e 4.0,
-        # e as faixas "Fraco" e "Médio" também são mais fortes, forçando mais a virada.
-        angular_velocity['VD_Forte'] = fuzz.trimf(angular_velocity.universe, [-4.0, -4.0, -3.0]) # Atinge -4.0 mais cedo
-        angular_velocity['VD_Medio'] = fuzz.trimf(angular_velocity.universe, [-3.5, -2.5, -1.5]) # Valores mais fortes
-        angular_velocity['VD_Fraco'] = fuzz.trimf(angular_velocity.universe, [-2.0, -1.0, 0.0]) # Valores mais fortes
-        angular_velocity['Reto'] = fuzz.trimf(angular_velocity.universe, [-0.3, 0.0, 0.3])         
-        angular_velocity['VE_Fraco'] = fuzz.trimf(angular_velocity.universe, [0.0, 1.0, 2.0])     # Valores mais fortes
-        angular_velocity['VE_Medio'] = fuzz.trimf(angular_velocity.universe, [1.5, 2.5, 3.5])     # Valores mais fortes
-        angular_velocity['VE_Forte'] = fuzz.trimf(angular_velocity.universe, [3.0, 4.0, 4.0])     # Atinge 4.0 mais cedo
-
-        # --- Regras Fuzzy (Ajustadas para aumentar a agressividade baseada no erro e delta_error) ---
-        # As regras agora irão gerar saídas mais fortes para desvios menores e mudanças mais rápidas.
-        # Damos mais peso ao delta_error para "puxar" o robô de volta.
-        
-        # Regras para Erro Negativo Extremo (NG): Robô muito à direita, virar MUITO para a ESQUERDA
-        rule1 = ctrl.Rule(error['NG'] & delta_error['Neg'], angular_velocity['VE_Forte']) # NG e Neg: Vira o MÁXIMO
-        rule2 = ctrl.Rule(error['NG'] & delta_error['Zero'], angular_velocity['VE_Forte']) # NG e Zero: Vira o MÁXIMO
-        rule3 = ctrl.Rule(error['NG'] & delta_error['Pos'], angular_velocity['VE_Forte']) # NG e Pos: Vira o MÁXIMO (mesmo se estiver voltando, é erro grande!)
-
-        # Regras para Erro Negativo (N): Robô à direita, virar para a ESQUERDA
-        rule4 = ctrl.Rule(error['N'] & delta_error['Neg'], angular_velocity['VE_Forte']) # N e Neg: Vira FORTE
-        rule5 = ctrl.Rule(error['N'] & delta_error['Zero'], angular_velocity['VE_Medio']) # N e Zero: Vira MÉDIO
-        rule6 = ctrl.Rule(error['N'] & delta_error['Pos'], angular_velocity['VE_Fraco']) # N e Pos: Vira FRACO (já está voltando)
-
-        # Regras para Erro Negativo Pequeno (NP): Robô ligeiramente à direita, virar levemente para a ESQUERDA
-        rule7 = ctrl.Rule(error['NP'] & delta_error['Neg'], angular_velocity['VE_Medio']) # NP e Neg: Vira MÉDIO (puxa mais forte)
-        rule8 = ctrl.Rule(error['NP'] & delta_error['Zero'], angular_velocity['VE_Fraco']) # NP e Zero: Vira FRACO
-        rule9 = ctrl.Rule(error['NP'] & delta_error['Pos'], angular_velocity['Reto']) # NP e Pos: Reduz para RETO
-
-        # Regras para Erro Zero (Z): Robô no centro, vai RETO
-        rule10 = ctrl.Rule(error['Z'] & delta_error['Neg'], angular_velocity['VE_Fraco']) # Z e Neg: Virar FRACO (inicia correção)
-        rule11 = ctrl.Rule(error['Z'] & delta_error['Zero'], angular_velocity['Reto']) # Z e Zero: RETO
-        rule12 = ctrl.Rule(error['Z'] & delta_error['Pos'], angular_velocity['VD_Fraco']) # Z e Pos: Virar FRACO (inicia correção)
-
-        # Regras para Erro Positivo Pequeno (PP): Robô ligeiramente à esquerda, virar levemente para a DIREITA
-        rule13 = ctrl.Rule(error['PP'] & delta_error['Neg'], angular_velocity['Reto']) # PP e Neg: Reduz para RETO
-        rule14 = ctrl.Rule(error['PP'] & delta_error['Zero'], angular_velocity['VD_Fraco']) # PP e Zero: Vira FRACO
-        rule15 = ctrl.Rule(error['PP'] & delta_error['Pos'], angular_velocity['VD_Medio']) # PP e Pos: Vira MÉDIO (puxa mais forte)
-
-        # Regras para Erro Positivo (P): Robô à esquerda, virar para a DIREITA
-        rule16 = ctrl.Rule(error['P'] & delta_error['Neg'], angular_velocity['VD_Fraco']) # P e Neg: Vira FRACO
-        rule17 = ctrl.Rule(error['P'] & delta_error['Zero'], angular_velocity['VD_Medio']) # P e Zero: Vira MÉDIO
-        rule18 = ctrl.Rule(error['P'] & delta_error['Pos'], angular_velocity['VD_Forte']) # P e Pos: Vira FORTE
-
-        # Regras para Erro Positivo Grande (PG): Robô muito à esquerda, virar MUITO para a DIREITA
-        rule19 = ctrl.Rule(error['PG'] & delta_error['Neg'], angular_velocity['VD_Forte']) # PG e Neg: Vira o MÁXIMO
-        rule20 = ctrl.Rule(error['PG'] & delta_error['Zero'], angular_velocity['VD_Forte']) # PG e Zero: Vira o MÁXIMO
-        rule21 = ctrl.Rule(error['PG'] & delta_error['Pos'], angular_velocity['VD_Forte']) # PG e Pos: Vira o MÁXIMO
+        # --- Regras Fuzzy (Baseadas diretamente no Erro) ---
+        # Mapeia cada termo do erro para uma saída angular correspondente.
+        rule1 = ctrl.Rule(error['E_ExtremoNeg'], angular_velocity['VE_Forte_Max'])
+        rule2 = ctrl.Rule(error['E_AltoNeg'], angular_velocity['VE_Forte'])
+        rule3 = ctrl.Rule(error['E_MedioNeg'], angular_velocity['VE_Medio'])
+        rule4 = ctrl.Rule(error['E_BaixoNeg'], angular_velocity['VE_Fraco'])
+        rule5 = ctrl.Rule(error['E_PequenoNeg'], angular_velocity['VE_Min'])
+        rule6 = ctrl.Rule(error['E_Zero'], angular_velocity['Reto'])
+        rule7 = ctrl.Rule(error['E_PequenoPos'], angular_velocity['VD_Min'])
+        rule8 = ctrl.Rule(error['E_BaixoPos'], angular_velocity['VD_Fraco'])
+        rule9 = ctrl.Rule(error['E_MedioPos'], angular_velocity['VD_Medio'])
+        rule10 = ctrl.Rule(error['E_AltoPos'], angular_velocity['VD_Forte'])
+        rule11 = ctrl.Rule(error['E_ExtremoPos'], angular_velocity['VD_Forte_Max'])
 
 
         # Criar o sistema de controle Fuzzy
         self.fuzzy_control = ctrl.ControlSystem([
-            rule1, rule2, rule3, rule4, rule5, rule6, rule7, rule8, rule9,
-            rule10, rule11, rule12, rule13, rule14, rule15, rule16, rule17,
-            rule18, rule19, rule20, rule21
+            rule1, rule2, rule3, rule4, rule5, rule6, rule7, rule8, rule9, rule10, rule11
         ])
         self.fuzzy_simulation = ctrl.ControlSystemSimulation(self.fuzzy_control)
         
         # Opcional: Visualizar funções de pertinência (descomente para debug)
         # error.view()
-        # delta_error.view()
         # angular_velocity.view()
         # plt.show()
 
@@ -215,7 +169,7 @@ class LineFollowerFuzzy:
             self.pid_enabled = not self.pid_enabled
             if self.pid_enabled:
                 rospy.loginfo("Controle FUZZY ATIVADO.")
-                self.last_error = self.current_error 
+                self.last_error = 0.0 # Reiniciar para uma nova "corrida"
                 self.data_logging = []
                 rospy.loginfo("Coleta de dados para RMSE iniciada.")
             else:
@@ -232,42 +186,49 @@ class LineFollowerFuzzy:
     def sensor_callback(self, msg):
         self.last_sensor_values = msg.data
         
-        current_error = 0.0
+        total_weighted_sum = 0.0
         active_sensors_count = 0
         
         for i in range(len(self.last_sensor_values)):
             if self.last_sensor_values[i] == 1:
-                current_error += self.sensor_weights[i]
+                total_weighted_sum += self.sensor_weights[i]
                 active_sensors_count += 1
         
-        self.current_error = current_error 
+        # --- NOVO CÁLCULO DO ERRO: SOMA / (N-1) ---
+        if active_sensors_count > 1:
+            current_error = total_weighted_sum / (active_sensors_count - 1)
+        elif active_sensors_count == 1:
+            # Se apenas um sensor ativo, o erro é o próprio peso.
+            current_error = total_weighted_sum
+        else:
+            current_error = 0.0
+            
+        self.current_error = current_error # Guarda o erro calculado para o log
 
         twist_cmd = Twist()
         
         if self.pid_enabled:
-            delta_error = current_error - self.last_error
-            self.last_error = current_error 
+            # Não usamos delta_error neste modelo
+            self.last_error = current_error # Atualiza last_error para a próxima iteração
             
+            # --- Lógica Fuzzy ---
             if active_sensors_count > 0:
                 self.fuzzy_simulation.input['error'] = current_error
-                self.fuzzy_simulation.input['delta_error'] = delta_error
 
                 try:
                     self.fuzzy_simulation.compute()
-                    angular_z_output_unscaled = self.fuzzy_simulation.output['angular_velocity']
-                    
-                    angular_z_output = angular_z_output_unscaled 
+                    angular_z_output = self.fuzzy_simulation.output['angular_velocity']
                     
                     angular_z_output = max(min(angular_z_output, self.max_angular_speed), -self.max_angular_speed)
 
-                    self.last_angular_z_command = angular_z_output 
-                    rospy.loginfo(f"Linha DETECTADA (Fuzzy). Erro: {self.current_error:.2f} | Delta Erro: {delta_error:.2f} | Angular Z: {angular_z_output:.2f}")
+                    self.last_angular_z_command = angular_z_output
+                    rospy.loginfo(f"Linha DETECTADA (Fuzzy). Erro: {self.current_error:.2f} | Angular Z: {angular_z_output:.2f}")
 
                 except ValueError as e:
-                    rospy.logwarn(f"Erro na computação Fuzzy (fora do universo ou regras não ativadas): {e}. Erro de entrada: {current_error:.2f}, Delta Erro: {delta_error:.2f}. Usando último comando.")
-                    angular_z_output = self.last_angular_z_command 
+                    rospy.logwarn(f"Erro na computação Fuzzy: {e}. Erro de entrada: {current_error:.2f}. Usando último comando.")
+                    angular_z_output = self.last_angular_z_command
                     
-            else: # Linha perdida (active_sensors_count == 0)
+            else: # Linha perdida
                 angular_z_output = self.last_angular_z_command 
                 rospy.logwarn("Linha NÃO DETECTADA. Mantendo última virada.")
             
@@ -279,21 +240,20 @@ class LineFollowerFuzzy:
             twist_cmd.angular.z = 0.0
             self.last_error = 0.0 
             self.last_angular_z_command = 0.0 
-
             angular_z_output = 0.0 
 
         self.linear_x_output = twist_cmd.linear.x
-        self.last_angular_z = twist_cmd.angular.z 
+        self.last_angular_z = twist_cmd.angular.z
 
         self.cmd_vel_pub.publish(twist_cmd)
         
-        # --- Log para Depuração e Coleta de Dados ---
+        # --- Log e Coleta de Dados ---
         if self.pid_enabled: 
             self.data_logging.append([
                 rospy.get_time(),
                 *self.last_sensor_values,
                 self.current_error,
-                self.last_angular_z, 
+                self.last_angular_z,
                 self.linear_x_output
             ])
             rospy.loginfo(f"FUZZY ATIVO | Sensores: {self.last_sensor_values} | Erro: {self.current_error:.2f} | Ang Z: {self.last_angular_z:.2f}")
@@ -307,12 +267,12 @@ class LineFollowerFuzzy:
             return
 
         timestamp = time.strftime("%Y%m%d_%H%M%S")
-        filename = f"line_follower_data_fuzzy_{timestamp}.csv" 
+        filename = f"line_follower_data_fuzzy_new_logic_{timestamp}.csv"
         
         header = [
             "timestamp",
             *[f"sensor_{i}" for i in range(len(self.last_sensor_values))],
-            "error",
+            "error_new_logic",
             "angular_z_output",
             "linear_x_output"
         ]
