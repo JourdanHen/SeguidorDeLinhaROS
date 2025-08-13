@@ -267,12 +267,12 @@ class LineFollowerFuzzy:
             return
 
         timestamp = time.strftime("%Y%m%d_%H%M%S")
-        filename = f"line_follower_data_fuzzy_new_logic_{timestamp}.csv"
+        filename = f"line_follower_data_fuzzy_{timestamp}.csv"
         
         header = [
             "timestamp",
             *[f"sensor_{i}" for i in range(len(self.last_sensor_values))],
-            "error_new_logic",
+            "error",
             "angular_z_output",
             "linear_x_output"
         ]
