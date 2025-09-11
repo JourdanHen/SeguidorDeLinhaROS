@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 import rospy
 from geometry_msgs.msg import Twist
-from std_msgs.msg import Int32MultiArray
+from std_msgs.msg import Int32MultiArray, Float64
 import joblib
 import os
 import numpy as np
+import csv
+import time
 
 # --- Para captura de tecla sem bloqueio ---
 import sys
@@ -53,6 +55,13 @@ class LineFollowerNN:
         self.last_sensor_values = [0] * len(self.sensor_weights)
         self.is_running = False # Flag para controlar o estado do robô
 
+        # --- Variáveis para coleta de dados e RMSE ---
+        self.data_logging = []
+        self.rmse_pub = rospy.Publisher('/line_follower/rmse_nn', Float64, queue_size=1)
+        self.current_error = 0.0
+        self.angular_z_output = 0.0
+        self.linear_x_output = 0.0
+
         # --- Publicadores e Subscritores ---
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
         rospy.Subscriber('/line_sensors', Int32MultiArray, self.sensor_callback)
@@ -76,15 +85,17 @@ class LineFollowerNN:
             self.is_running = not self.is_running
             if self.is_running:
                 rospy.loginfo("Controle da Rede Neural ATIVADO.")
+                self.data_logging = [] # Limpa dados anteriores para nova coleta
+                rospy.loginfo("Coleta de dados para RMSE iniciada.")
             else:
                 rospy.loginfo("Controle da Rede Neural DESATIVADO. Robô PARADO.")
-                self.last_angular_z_command = 0.0 # Zera o comando ao parar
+                self.save_data_to_file() # Salva os dados quando desativado
+                rospy.loginfo("Coleta de dados para RMSE finalizada e salva.")
         elif key == 'q':
             rospy.loginfo("Tecla 'q' pressionada. Encerrando nó.")
             rospy.signal_shutdown("Usuário solicitou encerramento.")
         else:
             rospy.loginfo(f"Comandos: 's' para toggle, 'q' para sair.")
-
 
     def sensor_callback(self, msg):
         self.last_sensor_values = list(msg.data)
@@ -97,36 +108,93 @@ class LineFollowerNN:
                 active_sensors_count += 1
         
         if active_sensors_count > 0:
-            current_error = total_weighted_sum / active_sensors_count
+            self.current_error = total_weighted_sum / active_sensors_count
         else:
-            current_error = 0.0
+            self.current_error = 0.0
         
-        input_data = np.array([self.last_sensor_values + [current_error]])
+        input_data = np.array([self.last_sensor_values + [self.current_error]])
 
         twist_cmd = Twist()
         
         if self.is_running:
             if active_sensors_count > 0:
                 predicted_angular_z = self.model.predict(input_data)[0]
-                angular_z_output = max(min(predicted_angular_z, self.max_angular_speed), -self.max_angular_speed)
-                self.last_angular_z_command = angular_z_output
-                rospy.loginfo(f"NN ATIVA | Erro: {current_error:.2f} | Angular Z (Previsto): {angular_z_output:.2f}")
+                self.angular_z_output = max(min(predicted_angular_z, self.max_angular_speed), -self.max_angular_speed)
+                self.last_angular_z_command = self.angular_z_output
+                rospy.loginfo(f"NN ATIVA | Erro: {self.current_error:.2f} | Angular Z (Previsto): {self.angular_z_output:.2f}")
 
             else:
-                angular_z_output = self.last_angular_z_command
+                self.angular_z_output = self.last_angular_z_command
                 rospy.logwarn("Linha NÃO DETECTADA. Mantendo última virada.")
             
             twist_cmd.linear.x = self.linear_speed
-            twist_cmd.angular.z = angular_z_output
+            twist_cmd.angular.z = self.angular_z_output
+            self.linear_x_output = self.linear_speed
+
+            # --- Coleta de dados quando o controle está ativo ---
+            self.data_logging.append([
+                rospy.get_time(),
+                *self.last_sensor_values,
+                self.current_error,
+                self.angular_z_output,
+                self.linear_x_output
+            ])
+            
         else:
             twist_cmd.linear.x = 0.0
             twist_cmd.angular.z = 0.0
             self.last_angular_z_command = 0.0
+            self.angular_z_output = 0.0
+            self.linear_x_output = 0.0
+            rospy.loginfo(f"NN INATIVA | Erro: {self.current_error:.2f} | Angular Z: {self.angular_z_output:.2f} (Robô PARADO)")
+
 
         self.cmd_vel_pub.publish(twist_cmd)
 
+    def save_data_to_file(self):
+        if not self.data_logging:
+            rospy.logwarn("Nenhum dado coletado para salvar ou calcular RMSE.")
+            return
+
+        timestamp = time.strftime("%Y%m%d_%H%M%S")
+        filename = f"line_follower_data_nn_{timestamp}.csv"
+        
+        header = [
+            "timestamp",
+            *[f"sensor_{i}" for i in range(len(self.last_sensor_values))],
+            "error",
+            "angular_z_output",
+            "linear_x_output"
+        ]
+
+        try:
+            with open(filename, 'w', newline='') as csvfile:
+                writer = csv.writer(csvfile)
+                writer.writerow(header)
+                writer.writerows(self.data_logging)
+            rospy.loginfo(f"Dados salvos em: {filename}")
+
+            sum_squared_error_for_rmse = sum([(entry[len(self.last_sensor_values) + 1])**2 for entry in self.data_logging])
+            error_sample_count_for_rmse = len(self.data_logging)
+
+            if error_sample_count_for_rmse > 0:
+                mean_squared_error = sum_squared_error_for_rmse / error_sample_count_for_rmse
+                rmse = math.sqrt(mean_squared_error)
+                rospy.loginfo(f"RMSE calculado para os dados salvos: {rmse:.4f}")
+                
+                rmse_msg = Float64()
+                rmse_msg.data = rmse
+                self.rmse_pub.publish(rmse_msg)
+            else:
+                rospy.logwarn("Nenhum dado de erro coletado para calcular RMSE ao salvar.")
+
+        except Exception as e:
+            rospy.logerr(f"Erro ao salvar dados ou calcular RMSE: {e}")
+
     def shutdown_hook(self):
         self.is_running = False
+        if self.data_logging:
+            self.save_data_to_file()
         termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.settings)
         rospy.loginfo("Nó do controlador de rede neural encerrado. Configurações do terminal restauradas.")
 

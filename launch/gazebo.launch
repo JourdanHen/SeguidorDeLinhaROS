@@ -13,7 +13,7 @@
 
   <!-- 3) Spawn do robô -->
   <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" output="screen"
-        args="-param robot_description -urdf -model robo_seguidor -x 1 -y 0 -z 0.05" />
+        args="-param robot_description -urdf -model robo_seguidor -x 0.839 -y 0 -z 0.05" />
 
   <node name="sensor_processor" pkg="robo_seguidor_linha" type="sensor_processor.py" output="screen"/>
 
