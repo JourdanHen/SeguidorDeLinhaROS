@@ -120,8 +120,8 @@ class LineFollowerFuzzy:
         # --- Funções de Pertinência para a Velocidade Angular (Saída) ---
         # Mapeando diretamente para os valores da sua tabela.
         # Nomes foram ajustados para refletir os valores
-        angular_velocity['VE_Forte_Max'] = fuzz.trimf(angular_velocity.universe, [3, 4.0, 4.5])
-        angular_velocity['VE_Forte'] = fuzz.trimf(angular_velocity.universe, [2.5, 3.2, 4])
+        angular_velocity['VE_Forte_Max'] = fuzz.trimf(angular_velocity.universe, [3.5, 4.0, 4.5])
+        angular_velocity['VE_Forte'] = fuzz.trimf(angular_velocity.universe, [2.5, 3.2, 3.5])
         angular_velocity['VE_Medio'] = fuzz.trimf(angular_velocity.universe, [1, 2.5, 3.0])
         angular_velocity['VE_Fraco'] = fuzz.trimf(angular_velocity.universe, [0.5, 1.0, 2])
         angular_velocity['VE_Min'] = fuzz.trimf(angular_velocity.universe, [0.1, 0.5, 1.0])
@@ -129,8 +129,8 @@ class LineFollowerFuzzy:
         angular_velocity['VD_Min'] = fuzz.trimf(angular_velocity.universe, [-1.0, -0.5, -0.1])
         angular_velocity['VD_Fraco'] = fuzz.trimf(angular_velocity.universe, [-2, -1.0, -0.5])
         angular_velocity['VD_Medio'] = fuzz.trimf(angular_velocity.universe, [-3.0, -2.5, -1])
-        angular_velocity['VD_Forte'] = fuzz.trimf(angular_velocity.universe, [-4, -3.2, -2.5])
-        angular_velocity['VD_Forte_Max'] = fuzz.trimf(angular_velocity.universe, [-4.5, -4.0, -3])
+        angular_velocity['VD_Forte'] = fuzz.trimf(angular_velocity.universe, [-3.5, -3.2, -2.5])
+        angular_velocity['VD_Forte_Max'] = fuzz.trimf(angular_velocity.universe, [-4.5, -4.0, -3.5])
 
         # --- Regras Fuzzy (Baseadas diretamente no Erro) ---
         # Mapeia cada termo do erro para uma saída angular correspondente.
