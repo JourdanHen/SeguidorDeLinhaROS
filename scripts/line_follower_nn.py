@@ -31,6 +31,8 @@ class LineFollowerNN:
 
         # --- Parâmetros do Robô ---
         self.linear_speed = 0.5
+        self.linear_speed_max = 0.5
+        self.linear_speed_min = 0.1   # velocidade linear mínima
         self.max_angular_speed = 4.0
 
         # --- Mapeamento de pesos dos sensores ---
@@ -121,10 +123,12 @@ class LineFollowerNN:
                 predicted_angular_z = self.model.predict(input_data)[0]
                 self.angular_z_output = max(min(predicted_angular_z, self.max_angular_speed), -self.max_angular_speed)
                 self.last_angular_z_command = self.angular_z_output
+                self.linear_speed = self.linear_speed_max
                 rospy.loginfo(f"NN ATIVA | Erro: {self.current_error:.2f} | Angular Z (Previsto): {self.angular_z_output:.2f}")
 
             else:
                 self.angular_z_output = self.last_angular_z_command
+                self.linear_speed = self.linear_speed_min
                 rospy.logwarn("Linha NÃO DETECTADA. Mantendo última virada.")
             
             twist_cmd.linear.x = self.linear_speed

@@ -28,6 +28,8 @@ class LineFollowerPID:
 
         # --- Parâmetros do Robô ---
         self.linear_speed = 0.5  # Velocidade linear base do robô (m/s)
+        self.linear_speed_max = 0.5
+        self.linear_speed_min = 0.1   # velocidade linear mínima
         self.wheel_radius = 0.028
         self.wheel_separation = 0.128
 
@@ -154,6 +156,7 @@ class LineFollowerPID:
                 angular_z_output = -(proportional + integral + derivative) 
                 angular_z_output = max(min(angular_z_output, self.max_angular_speed), -self.max_angular_speed)
                 self.last_angular_z_command = angular_z_output # Atualiza o último comando válido
+                self.linear_speed = self.linear_speed_max
 
                 rospy.loginfo(f"Linha DETECTADA. Erro: {self.current_error:.2f}")
 
@@ -162,7 +165,7 @@ class LineFollowerPID:
                 # Mantém a última velocidade angular conhecida
                 angular_z_output = self.last_angular_z_command 
                 # Opcional: Reduzir a velocidade linear ao perder a linha
-                # twist_cmd.linear.x = self.linear_speed * 0.5 
+                self.linear_speed = self.linear_speed_min
                 rospy.logwarn("Linha NÃO DETECTADA. Mantendo última virada.")
             
             twist_cmd.linear.x = self.linear_speed

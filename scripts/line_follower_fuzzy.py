@@ -34,8 +34,9 @@ class LineFollowerFuzzy:
 
         # --- Parâmetros do Robô ---
         self.linear_speed = 0.5  # Velocidade linear base do robô (m/s)
-        self.wheel_radius = 0.028
-        self.wheel_separation = 0.128
+        self.linear_speed_max = 0.5
+        self.linear_speed_min = 0.1   # velocidade linear mínima
+
 
         # --- Parâmetros de Escala ---
         self.max_angular_speed = 4.0 # Limite da velocidade angular de saída: -4 a 4 rad/s
@@ -222,14 +223,17 @@ class LineFollowerFuzzy:
                     angular_z_output = max(min(angular_z_output, self.max_angular_speed), -self.max_angular_speed)
 
                     self.last_angular_z_command = angular_z_output
+                    self.linear_speed = self.linear_speed_max
                     rospy.loginfo(f"Linha DETECTADA (Fuzzy). Erro: {self.current_error:.2f} | Angular Z: {angular_z_output:.2f}")
 
                 except ValueError as e:
                     rospy.logwarn(f"Erro na computação Fuzzy: {e}. Erro de entrada: {current_error:.2f}. Usando último comando.")
                     angular_z_output = self.last_angular_z_command
+                    self.linear_speed = self.linear_speed_max
                     
             else: # Linha perdida
                 angular_z_output = self.last_angular_z_command 
+                self.linear_speed = self.linear_speed_min
                 rospy.logwarn("Linha NÃO DETECTADA. Mantendo última virada.")
             
             twist_cmd.linear.x = self.linear_speed
