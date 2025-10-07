@@ -30,8 +30,7 @@ class LineFollowerPID:
         self.linear_speed = 0.5  # Velocidade linear base do robô (m/s)
         self.linear_speed_max = 0.5
         self.linear_speed_min = 0.1   # velocidade linear mínima
-        self.wheel_radius = 0.028
-        self.wheel_separation = 0.128
+
 
         # --- Ganhos PID ---
         self.Kp = 1.5
@@ -207,7 +206,7 @@ class LineFollowerPID:
             return
 
         timestamp = time.strftime("%Y%m%d_%H%M%S")
-        filename = f"line_follower_data_{timestamp}.csv"
+        filename = f"line_follower_data_pid_{timestamp}.csv"
         
         header = [
             "timestamp",

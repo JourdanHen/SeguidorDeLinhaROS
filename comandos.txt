@@ -1,4 +1,4 @@
-oslaunch robo_seguidor_linha display.launch
+ roslaunch robo_seguidor_linha display.launch
  rosrun joint_state_publisher_gui joint_state_publisher_gui
  
  
@@ -15,7 +15,12 @@ oslaunch robo_seguidor_linha display.launch
  rosrun robo_seguidor_linha line_follower_fuzzy.py
  rosrun robo_seguidor_linha line_follower_nn.py
  rosrun robo_seguidor_linha line_follower_multi_pid.py
+ rosrun robo_seguidor_linha line_follower_multi_nn.py
+ python3 train_ppo.py
+
  
+ source ~/rl_venv/bin/activate
+
  
 cd ~/TCC/catkin_ws
 catkin_make
