@@ -1,0 +1,56 @@
+Padrão/Nome do arquivo: '/home/henrique/TCC/catkin_ws/src/robo_seguidor_linha/Vai pro TCC/line_follower_data_fuzzy_20251102_204304.csv'
+
+Arquivos encontrados: 1
+- line_follower_data_fuzzy_20251102_204304.csv
+
+--- Análise de: line_follower_data_fuzzy_20251102_204304.csv ---
+RMSE (Root Mean Square Error): 1.7020
+Duração da coleta: 104.49 segundos (248.14s - 143.65s)
+Velocidade linear média: 0.4969 m/s
+
+Análise concluída.
+
+
+Padrão/Nome do arquivo: '/home/henrique/TCC/catkin_ws/src/robo_seguidor_linha/Vai pro TCC/line_follower_data_nn_20251102_205928.csv'
+
+Arquivos encontrados: 1
+- line_follower_data_nn_20251102_205928.csv
+
+--- Análise de: line_follower_data_nn_20251102_205928.csv ---
+RMSE (Root Mean Square Error): 1.6936
+Duração da coleta: 104.14 segundos (360.39s - 256.25s)
+Velocidade linear média: 0.4974 m/s
+
+Análise concluída.
+
+
+Digite o padrão de nome de arquivo (ex: 'line_follower_data_*.csv')
+Ou o nome exato do arquivo (ex: 'line_follower_data_20250617_150000.csv')
+Você pode arrastar e soltar o arquivo no terminal para copiar o caminho.
+Padrão/Nome do arquivo: '/home/henrique/TCC/catkin_ws/src/robo_seguidor_linha/Vai pro TCC/line_follower_data_pid_20251102_202436.csv'
+
+Arquivos encontrados: 1
+- line_follower_data_pid_20251102_202436.csv
+
+--- Análise de: line_follower_data_pid_20251102_202436.csv ---
+RMSE (Root Mean Square Error): 1.6291
+Duração da coleta: 104.00 segundos (121.91s - 17.91s)
+Velocidade linear média: 0.4978 m/s
+
+Análise concluída.
+
+
+Digite o padrão de nome de arquivo (ex: 'line_follower_data_*.csv')
+Ou o nome exato do arquivo (ex: 'line_follower_data_20250617_150000.csv')
+Você pode arrastar e soltar o arquivo no terminal para copiar o caminho.
+Padrão/Nome do arquivo: '/home/henrique/TCC/catkin_ws/src/robo_seguidor_linha/Vai pro TCC/line_follower_multi_pid_20251102_211643.csv'
+
+Arquivos encontrados: 1
+- line_follower_multi_pid_20251102_211643.csv
+
+--- Análise de: line_follower_multi_pid_20251102_211643.csv ---
+RMSE (Root Mean Square Error): 1.3504
+Duração da coleta: 111.23 segundos (478.76s - 367.53s)
+Velocidade linear média: 0.4600 m/s
+
+Análise concluída.
