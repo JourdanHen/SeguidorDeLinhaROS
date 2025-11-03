@@ -1,0 +1,33 @@
+Arquivos encontrados: 1
+- line_follower_data_fuzzy_20251103_075733.csv
+
+--- Análise de: line_follower_data_fuzzy_20251103_075733.csv ---
+RMSE (Root Mean Square Error): 2.2398
+Duração da coleta: 96.00 segundos (226.90s - 130.90s)
+Velocidade linear média: 0.5425 m/s
+
+Análise concluída.
+
+
+
+Arquivos encontrados: 1
+- line_follower_data_nn_20251103_081304.csv
+
+--- Análise de: line_follower_data_nn_20251103_081304.csv ---
+RMSE (Root Mean Square Error): 2.2684
+Duração da coleta: 95.66 segundos (332.40s - 236.74s)
+Velocidade linear média: 0.5431 m/s
+
+Análise concluída.
+
+
+
+Arquivos encontrados: 1
+- line_follower_data_pid_20251103_074223.csv
+
+--- Análise de: line_follower_data_pid_20251103_074223.csv ---
+RMSE (Root Mean Square Error): 2.3188
+Duração da coleta: 96.04 segundos (124.06s - 28.02s)
+Velocidade linear média: 0.5431 m/s
+
+Análise concluída.

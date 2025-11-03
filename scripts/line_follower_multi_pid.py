@@ -23,7 +23,7 @@ class LineFollowerMultiPID:
         rospy.init_node('line_follower_multi_pid', anonymous=True)
 
         # --- Velocidades ---
-        self.linear_speed_max = 0.5   # velocidade linear máxima
+        self.linear_speed_max = 0.62   # velocidade linear máxima
         self.linear_speed_min = 0.1   # velocidade linear mínima
         self.linear_speed = 0.0       # saída linear atual
 
