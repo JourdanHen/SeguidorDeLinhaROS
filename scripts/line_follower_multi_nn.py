@@ -31,7 +31,7 @@ class LineFollowerNNDual:
             return
 
         # --- Parâmetros do robô ---
-        self.max_linear_speed = 0.6
+        self.max_linear_speed = 0.62
         self.min_linear_speed = 0.1
         self.max_angular_speed = 4.0
 
