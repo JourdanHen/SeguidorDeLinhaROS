@@ -54,3 +54,33 @@ Duração da coleta: 111.23 segundos (478.76s - 367.53s)
 Velocidade linear média: 0.4600 m/s
 
 Análise concluída.
+
+
+Digite o padrão de nome de arquivo (ex: 'line_follower_data_*.csv')
+Ou o nome exato do arquivo (ex: 'line_follower_data_20250617_150000.csv')
+Você pode arrastar e soltar o arquivo no terminal para copiar o caminho.
+Padrão/Nome do arquivo: '/home/henrique/TCC/catkin_ws/src/robo_seguidor_linha/Vai pro TCC/line_follower_multi_pid_20251103_083453.csv'
+
+Arquivos encontrados: 1
+- line_follower_multi_pid_20251103_083453.csv
+
+--- Análise de: line_follower_multi_pid_20251103_083453.csv ---
+RMSE (Root Mean Square Error): 1.8005
+Duração da coleta: 90.79 segundos (479.57s - 388.78s)
+Velocidade linear média: 0.5611 m/s
+
+Análise concluída.
+
+
+
+Padrão/Nome do arquivo: '/home/henrique/TCC/catkin_ws/src/robo_seguidor_linha/Vai pro TCC/line_follower_data_nn_dual_20251110_111329.csv'
+
+Arquivos encontrados: 1
+- line_follower_data_nn_dual_20251110_111329.csv
+
+--- Análise de: line_follower_data_nn_dual_20251110_111329.csv ---
+RMSE (Root Mean Square Error): 1.7038
+Duração da coleta: 92.61 segundos (106.76s - 14.15s)
+Velocidade linear média: 0.5504 m/s
+
+Análise concluída.
