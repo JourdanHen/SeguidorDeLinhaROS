@@ -65,9 +65,9 @@
       <material name="cinza_plastico"/>
     </visual>
     <collision>
+      <origin xyz="0.0 -0.04855 0.005" rpy="0 0 0"/>
       <geometry>
-        <!-- <box size="0.14 0.18 0.10"/>  x y z -->
-        <mesh filename="package://robo_seguidor_linha/meshes/Piscopata_sem_rodas.stl" scale="0.001 0.001 0.001"/> 
+        <sphere radius="0.006"/>
       </geometry>
     </collision>
     <inertial>
