@@ -249,4 +249,3 @@ Se este projeto, modelo URDF ou implementação de controladores for útil para 
 
 * Aos professores **Dr. Rogério Rodrigues Lima** e **Dr. Gustavo Medeiros Freitas** (UFMG) pela orientação científica e suporte técnico.
 * Ao Eng. Eletricista **João Pedro Rodrigues Trindade** pela disponibilização do robô físico **Pisca** e de sua modelagem CAD.
-* À **UFMG**, **CNPq**, **CAPES**, **FAPEMIG** e **Instituto Tecnológico Vale (ITV)**.
